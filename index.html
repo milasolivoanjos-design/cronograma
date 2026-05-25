@@ -1,0 +1,2559 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0f172a" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Cronograma" />
+<link rel="apple-touch-icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%236366f1'/><text x='50' y='66' font-size='52' text-anchor='middle' fill='white'>📅</text></svg>" />
+<link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%236366f1'/><text x='50' y='66' font-size='52' text-anchor='middle' fill='white'>📅</text></svg>" />
+<title>Meu Cronograma</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #000000;
+    --surface: #121212;
+    --surface-2: #1a1a1a;
+    --surface-3: #242424;
+    --border: #2a2a2a;
+    --border-strong: #3a3a3a;
+    --text: #f3f4f6;
+    --text-muted: #9ca3af;
+    --text-dim: #6b7280;
+    --accent: #60a5fa;
+    --accent-2: #3b82f6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+  header { margin-bottom: 24px; }
+  h1 { margin: 0 0 6px 0; font-size: 28px; color: var(--text); }
+  .subtitle { color: var(--text-muted); font-size: 14px; margin: 0; }
+  .tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--border); margin-bottom: 24px; flex-wrap: wrap; }
+  .tab { padding: 10px 16px; cursor: pointer; background: none; border: none; font-size: 14px; font-weight: 500; color: var(--text-muted); border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all 0.2s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; }
+  @media (max-width: 900px) { .week-grid { grid-template-columns: 1fr; } }
+  .day-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; min-height: 320px; }
+  .day-header { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .day-tag { display: inline-block; font-size: 10px; padding: 2px 7px; border-radius: 10px; margin-right: 4px; margin-bottom: 8px; font-weight: 600; }
+  .tag-academia { background: #422006; color: #fbbf24; }
+  .tag-muay { background: #450a0a; color: #f87171; }
+  .tag-livre { background: #052e16; color: #4ade80; }
+  .tag-estudo { background: #172554; color: #93c5fd; }
+  .block { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); font-size: 13px; }
+  .block:first-of-type { border-top: none; }
+  .block-time { color: var(--text-muted); font-variant-numeric: tabular-nums; font-size: 12px; min-width: 78px; flex-shrink: 0; }
+  .block-label { color: var(--text); }
+  .block .check { margin: 2px 0 0 0; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+  .block.done .block-label { text-decoration: line-through; color: var(--text-dim); }
+  .block.done .block-time { color: #4b5563; }
+  .block .dot { width: 6px; height: 6px; border-radius: 50%; margin: 7px 0 0 0; flex-shrink: 0; }
+  .dot-trabalho { background: #818cf8; }
+  .dot-treino { background: #f87171; }
+  .dot-estudo { background: #60a5fa; }
+  .dot-pessoal { background: #34d399; }
+  .dot-financ { background: #fbbf24; }
+  .dot-sono { background: #a78bfa; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 16px; font-size: 13px; color: var(--text-muted); }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend .dot { margin: 0; width: 10px; height: 10px; }
+  .calendar-controls { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .calendar-controls h2 { margin: 0; font-size: 20px; color: var(--text); }
+  .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-head { font-size: 11px; font-weight: 700; text-align: center; padding: 8px 4px; color: var(--text-muted); text-transform: uppercase; }
+  .cal-cell { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; min-height: 90px; padding: 6px; font-size: 12px; cursor: pointer; transition: background 0.15s; position: relative; }
+  .cal-cell.empty { background: transparent; border-color: transparent; cursor: default; }
+  .cal-cell:not(.empty):hover { background: var(--surface-2); }
+  .cal-cell.today { background: #0c1f3a; border-color: var(--accent); border-width: 2px; }
+  .cal-day-num { font-weight: 600; color: var(--text); font-size: 13px; }
+  .cal-cell.today .cal-day-num { color: var(--accent); }
+  .cal-events { margin-top: 4px; display: flex; flex-direction: column; gap: 2px; }
+  .cal-event { background: #1e1b4b; color: #c4b5fd; border-radius: 4px; padding: 1px 4px; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cal-event.recurrent-muay { background: #450a0a; color: #fca5a5; }
+  .cal-event.recurrent-academia { background: #422006; color: #fcd34d; }
+  .cal-event.custom { background: #052e16; color: #86efac; }
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; align-items: center; justify-content: center; }
+  .modal-bg.show { display: flex; }
+  .modal { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 20px; max-width: 420px; width: 90%; box-shadow: 0 10px 30px rgba(0,0,0,0.6); }
+  .modal h3 { margin: 0 0 12px 0; }
+  .modal input { width: 100%; padding: 8px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 6px; font-size: 14px; margin-bottom: 8px; color: var(--text); }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+  .btn { padding: 8px 14px; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; font-weight: 500; }
+  .btn-primary { background: var(--accent-2); color: white; }
+  .btn-primary:hover { background: #2563eb; }
+  .btn-secondary { background: var(--surface-3); color: var(--text); }
+  .btn-secondary:hover { background: #2f2f2f; }
+  .btn-danger { background: #450a0a; color: #fca5a5; }
+  .event-list { list-style: none; padding: 0; margin: 0 0 12px 0; max-height: 220px; overflow-y: auto; }
+  .event-list li { padding: 8px; background: var(--surface); border-radius: 6px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+  .event-list .remove { background: none; border: none; color: #f87171; cursor: pointer; font-size: 16px; padding: 0 4px; }
+  .event-list li.done .task-text { text-decoration: line-through; color: #6b7280; }
+  .event-list .task-check { accent-color: #22c55e; cursor: pointer; flex-shrink: 0; }
+  .event-list .task-label { display:flex; align-items:center; gap:8px; flex:1; cursor:pointer; }
+  .cal-event.custom.done { text-decoration: line-through; opacity: 0.5; }
+  .cal-task-badge { position:absolute; top:4px; right:4px; background:#22c55e; color:white; border-radius:8px; font-size:9px; padding:1px 5px; font-weight:700; }
+  .ttree-item { margin: 4px 0; }
+  .ttree-row { display: flex; align-items: center; gap: 9px; padding: 6px 9px; background: var(--surface); border: 1px solid var(--border); border-radius: 7px; transition: background .15s; }
+  .ttree-row:hover { background: var(--surface-3); }
+  .ttree-item.done > .ttree-row { opacity: 0.55; }
+  .ttree-item.done > .ttree-row .ttree-text { text-decoration: line-through; color: var(--text-muted); }
+  .ttree-check { width: 16px; height: 16px; min-width: 16px; border: 1.5px solid var(--border-strong); border-radius: 4px; cursor: pointer; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; background: var(--surface-2); transition: all .15s; padding: 0; }
+  .ttree-check:hover { border-color: var(--accent); background: rgba(99,102,241,0.08); }
+  .ttree-check.checked { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 2px rgba(99,102,241,0.2); }
+  .ttree-check.checked::after { content: '✓'; color: white; font-size: 11px; font-weight: 900; line-height: 1; }
+  .ttree-text { flex: 1; cursor: pointer; font-size: 14px; color: var(--text); line-height: 1.35; }
+  .ttree-text:hover { color: var(--accent); }
+  .ttree-progress { font-size: 10px; color: var(--text-muted); background: var(--surface-2); padding: 1px 6px; border-radius: 10px; margin-left: 6px; font-variant-numeric: tabular-nums; }
+  .ttree-cat-badge { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 10px; margin-right: 6px; cursor: pointer; user-select: none; line-height: 1.2; vertical-align: middle; }
+  .ttree-actions { display: flex; gap: 4px; }
+  .ttree-btn { background: transparent; border: 1px solid transparent; color: var(--text-muted); width: 22px; height: 22px; border-radius: 5px; cursor: pointer; font-size: 13px; line-height: 1; display: flex; align-items: center; justify-content: center; padding: 0; font-weight: 700; opacity: 0.5; transition: all .15s; }
+  .ttree-row:hover .ttree-btn { opacity: 1; }
+  .ttree-btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
+  .ttree-btn.add:hover { background: #14532d; color: #86efac; border-color: #22c55e; }
+  .ttree-btn.del:hover { background: #450a0a; color: #fca5a5; border-color: #ef4444; }
+  .ttree-children { padding-left: 22px; border-left: 2px dashed var(--border-strong); margin-left: 11px; margin-top: 3px; }
+  .ttree-cat-filter { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  .ttree-cat-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-muted); cursor: pointer; transition: all .15s; }
+  .ttree-cat-chip:hover { border-color: var(--accent); color: var(--text); }
+  .ttree-cat-chip.active { color: white; border-color: transparent; }
+  .ttree-cat-select { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 8px 10px; font-size: 13px; min-width: 130px; }
+  .ttree-att-badge { font-size: 10px; background: var(--surface-2); color: var(--text-muted); padding: 1px 6px; border-radius: 8px; margin-left: 6px; vertical-align: middle; font-variant-numeric: tabular-nums; }
+  .td-modal { max-width: 720px; max-height: 92vh; overflow-y: auto; }
+  #td-title:hover { border-color: var(--border-strong) !important; background: var(--surface-2); }
+  #td-title:focus { border-color: var(--accent) !important; background: var(--surface-2); }
+  #td-meta { margin: 4px 0 18px 0; font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .td-section { margin-bottom: 18px; }
+  .td-section-title { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .td-row-input { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: nowrap; }
+  .td-row-input input[type="text"], .td-row-input input[type="url"] { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); padding: 7px 10px; border-radius: 6px; font-size: 13px; flex: 1; min-width: 0; }
+  #td-notes { width: 100%; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 6px; font-family: inherit; font-size: 13px; resize: vertical; box-sizing: border-box; line-height: 1.5; }
+  #td-file-input { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); padding: 6px; border-radius: 6px; font-size: 12px; width: 100%; margin-bottom: 8px; box-sizing: border-box; }
+  .td-attach-item { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; margin-bottom: 4px; font-size: 13px; }
+  .td-attach-item:hover { background: var(--surface-3); }
+  .td-sub-item { display: flex; align-items: center; gap: 8px; padding: 6px 9px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; margin-bottom: 4px; font-size: 13px; }
+  .td-sub-item.done span { text-decoration: line-through; color: var(--text-muted); opacity: 0.6; }
+  #td-subcount { font-size: 11px; color: var(--text-muted); background: var(--surface-2); padding: 1px 7px; border-radius: 10px; font-variant-numeric: tabular-nums; font-weight: 600; margin-left: 4px; }
+  .goals-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .goal-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+  .goal-card h3 { margin: 0 0 4px 0; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+  .goal-icon { font-size: 20px; }
+  .goal-card .deadline { font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
+  .progress-track { background: var(--surface-3); border-radius: 6px; height: 8px; overflow: hidden; margin: 10px 0 6px 0; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #3b82f6, #06b6d4); transition: width 0.3s; }
+  .progress-text { font-size: 12px; color: var(--text-muted); text-align: right; }
+  .milestone-list { list-style: none; padding: 0; margin: 12px 0 0 0; }
+  .milestone-list li { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; font-size: 13px; }
+  .milestone-list input[type="checkbox"] { margin: 3px 0 0 0; accent-color: #10b981; cursor: pointer; flex-shrink: 0; }
+  .milestone-list li.done span { text-decoration: line-through; color: var(--text-dim); }
+  .finance-input { width: 100%; padding: 8px; background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 6px; font-size: 14px; margin: 6px 0; color: var(--text); }
+  .finance-row { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+  .finance-row label { font-size: 13px; color: var(--text-muted); min-width: 100px; }
+  .reset-btn { background: #450a0a; color: #fca5a5; border: none; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; margin-top: 12px; }
+  .info-banner { background: #0c1f3a; border-left: 3px solid var(--accent); padding: 10px 14px; border-radius: 6px; font-size: 13px; color: #bfdbfe; margin-bottom: 16px; }
+  .log-layout { display: grid; grid-template-columns: 360px 1fr; gap: 20px; }
+  @media (max-width: 800px) { .log-layout { grid-template-columns: 1fr; } }
+  .log-form { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; align-self: start; position: sticky; top: 16px; }
+  .log-form h3 { margin: 0 0 12px 0; font-size: 15px; }
+  .form-group { margin-bottom: 10px; }
+  .form-group label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 4px; font-weight: 500; }
+  .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px 10px; background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 6px; font-size: 13px; font-family: inherit; color: var(--text); }
+  .form-group textarea { resize: vertical; min-height: 70px; }
+  .log-form button { width: 100%; margin-top: 6px; }
+  .log-stats { display: flex; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .stat-pill { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 12px; color: var(--text-muted); }
+  .stat-pill strong { display: block; font-size: 18px; color: var(--text); font-weight: 700; }
+  .log-list { display: flex; flex-direction: column; gap: 10px; }
+  .log-entry { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; position: relative; }
+  .log-entry-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+  .log-date { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+  .log-title { font-size: 15px; font-weight: 600; color: var(--text); margin: 0 0 4px 0; word-break: break-word; }
+  .log-meta { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted); margin: 4px 0; }
+  .log-meta-item { background: var(--surface-2); padding: 2px 8px; border-radius: 10px; }
+  .log-notes { font-size: 13px; color: #d1d5db; white-space: pre-wrap; margin-top: 6px; }
+  .log-actions { display: flex; gap: 6px; }
+  .icon-btn { background: none; border: none; cursor: pointer; font-size: 14px; padding: 2px 6px; color: var(--text-muted); border-radius: 4px; }
+  .icon-btn:hover { background: var(--surface-3); color: var(--text); }
+  .icon-btn.danger:hover { background: #450a0a; color: #fca5a5; }
+  .icon-btn.edit { background: #1e3a8a; color: #93c5fd; }
+  .icon-btn.edit:hover { background: #1d4ed8; color: #dbeafe; }
+  .list-filters { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+  .lf-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+  .lf-group { display: flex; flex-direction: column; gap: 4px; }
+  .lf-group label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; }
+  .lf-group select, .lf-group input { background: var(--surface); border: 1px solid var(--border-strong); border-radius: 6px; padding: 6px 8px; color: var(--text); font-size: 13px; min-width: 110px; }
+  .lf-clear { background: transparent; border: 1px solid var(--border-strong); color: var(--text-muted); padding: 7px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; height: 32px; }
+  .lf-clear:hover { color: var(--text); border-color: var(--accent); }
+  .lf-count { font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+  .status-badge { display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 600; margin-left: 4px; }
+  .status-lendo, .status-assistindo { background: #422006; color: #fcd34d; }
+  .status-lido, .status-assistido { background: #052e16; color: #86efac; }
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text-dim); font-size: 14px; background: var(--surface); border: 1px dashed var(--border-strong); border-radius: 10px; }
+  a.log-link { color: var(--accent); text-decoration: none; font-size: 12px; }
+  a.log-link:hover { text-decoration: underline; }
+  .expense-amount { font-size: 16px; font-weight: 700; color: #f87171; font-variant-numeric: tabular-nums; }
+  .category-badge { display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 700px) { .charts-grid { grid-template-columns: 1fr; } }
+  .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+  .chart-card h4 { margin: 0 0 12px 0; font-size: 14px; color: var(--text-muted); font-weight: 600; }
+  .chart-wrap { position: relative; height: 240px; }
+  .month-filter { display: flex; gap: 8px; margin-bottom: 14px; align-items: center; }
+  .month-filter select { padding: 6px 10px; background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 6px; color: var(--text); font-size: 13px; }
+  /* === Gastos refresh === */
+  .gastos-top { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+  @media (max-width: 700px) { .gastos-top { grid-template-columns: 1fr; } }
+  .streak-card, .budget-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .streak-card { display: flex; align-items: center; gap: 14px; }
+  .streak-icon { font-size: 30px; }
+  .streak-num { font-size: 28px; font-weight: 800; color: var(--text); line-height: 1; }
+  .streak-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .streak-dots { display: flex; gap: 3px; margin-left: auto; flex-wrap: wrap; max-width: 130px; justify-content: flex-end; }
+  .streak-dot { width: 11px; height: 11px; border-radius: 3px; background: var(--surface-3); }
+  .streak-dot.on { background: linear-gradient(135deg, #f59e0b, #ef4444); }
+  .streak-dot.today { box-shadow: 0 0 0 1.5px var(--accent); }
+  .budget-card .b-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .budget-meter { position: relative; background: var(--surface-3); border-radius: 8px; height: 14px; overflow: hidden; margin-bottom: 6px; }
+  .budget-fill { height: 100%; transition: width 0.4s ease, background 0.4s ease; border-radius: 8px; }
+  .budget-status { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+  .budget-input { width: 100%; padding: 6px 8px; background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 6px; color: var(--text); font-size: 12px; }
+  .quick-add { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 16px; }
+  .quick-add-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+  .quick-buttons { display: grid; grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); gap: 8px; align-items: stretch; }
+  .quick-btn { background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text); padding: 10px 8px; border-radius: 8px; cursor: pointer; font-size: 13px; transition: all 0.15s; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .quick-btn:hover { background: var(--surface-3); border-color: var(--accent); transform: translateY(-1px); }
+  .quick-btn .q-icon { font-size: 22px; line-height: 1; }
+  .quick-btn .q-desc { font-weight: 600; }
+  .quick-btn .q-amount { color: #f87171; font-size: 11px; font-variant-numeric: tabular-nums; }
+  .q-amount-input { width: 100%; padding: 4px 6px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 5px; color: #f87171; font-size: 13px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .q-amount-input:focus { outline: none; border-color: var(--accent); background: var(--surface-3); color: var(--text); }
+  .q-go { width: 100%; background: var(--accent-2); color: white; border: none; padding: 5px; border-radius: 5px; cursor: pointer; font-size: 12px; font-weight: 600; }
+  .q-go:hover { background: #2563eb; }
+  .quick-btn-card { background: var(--surface-2); border: 1px solid var(--border-strong); padding: 10px 8px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; gap: 5px; transition: all 0.15s; }
+  .quick-btn-card:hover { border-color: var(--accent); }
+  .quick-btn-card .q-icon { font-size: 22px; line-height: 1; }
+  .quick-btn-card .q-desc { font-weight: 600; font-size: 13px; color: var(--text); }
+  .quick-btn-edit, .repeat-last-btn { background: none; border: 1px dashed var(--border-strong); color: var(--text-muted); padding: 10px; border-radius: 8px; cursor: pointer; font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .repeat-last-btn { border-color: var(--accent); color: var(--accent); border-style: solid; background: #0c1f3a; }
+  .repeat-last-btn:hover, .quick-btn-edit:hover { transform: translateY(-1px); }
+  .emotion-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 4px; }
+  .emo-btn { padding: 8px 6px; background: var(--surface-2); border: 1.5px solid var(--border-strong); border-radius: 6px; font-size: 12px; cursor: pointer; transition: all 0.15s; display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--text); }
+  .emo-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .emo-btn.selected { border-color: var(--accent); background: #0c1f3a; }
+  .emo-btn .emo-icon { font-size: 16px; line-height: 1; }
+  .emo-btn .emo-label { font-size: 10px; color: var(--text-muted); }
+  .emo-btn.selected .emo-label { color: var(--accent); }
+  .advanced-toggle { background: none; border: 1px dashed var(--border-strong); color: var(--text-muted); padding: 8px; border-radius: 6px; cursor: pointer; font-size: 12px; width: 100%; margin-top: 6px; }
+  .advanced-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .rule-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .rule-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  .rule-card-title { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 4px; }
+  .rule-card-pct { font-size: 20px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+  .rule-card-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .rule-bar { background: var(--surface-3); height: 4px; border-radius: 2px; margin-top: 8px; overflow: hidden; }
+  .rule-bar-fill { height: 100%; transition: width 0.3s; }
+  .rule-card.on-target .rule-card-pct { color: #22c55e; }
+  .rule-card.off-target .rule-card-pct { color: #fbbf24; }
+  .emotion-picker { display: flex; gap: 6px; }
+  .emo-btn { flex: 1; padding: 8px; background: var(--surface-2); border: 1.5px solid var(--border-strong); border-radius: 6px; font-size: 18px; cursor: pointer; transition: all 0.15s; }
+  .emo-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .emo-btn.selected { border-color: var(--accent); background: #0c1f3a; }
+  .saturday-review { background: linear-gradient(135deg, #0c1f3a, #1e1b4b); border: 1px solid var(--accent); border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+  .saturday-review h3 { margin: 0 0 4px 0; font-size: 16px; color: var(--accent); }
+  .saturday-review .sat-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
+  .sat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+  .sat-item { background: rgba(0,0,0,0.3); border-radius: 8px; padding: 10px; }
+  .sat-item-title { font-size: 11px; color: var(--text-muted); }
+  .sat-item-value { font-size: 14px; font-weight: 600; color: var(--text); margin-top: 4px; }
+  .credit-pending-badge { background: #422006; color: #fcd34d; }
+  .credit-realized-badge { background: #052e16; color: #86efac; }
+  .pattern-insight { background: #1e1b4b; border-left: 3px solid #a78bfa; padding: 10px 14px; border-radius: 6px; font-size: 13px; color: #c4b5fd; margin-bottom: 12px; }
+  .modal textarea { width: 100%; padding: 8px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 6px; font-size: 14px; margin-bottom: 8px; color: var(--text); font-family: inherit; min-height: 80px; }
+  .cards-section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 16px; }
+  .cards-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .cards-header-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .cards-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .card-chip { background: linear-gradient(135deg, #1e293b, #0f172a); border: 1px solid var(--border-strong); border-radius: 8px; padding: 8px 12px; display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .card-chip-name { font-weight: 600; color: var(--text); }
+  .card-chip-day { color: var(--text-muted); font-size: 11px; }
+  .card-chip-remove { background: none; border: none; color: #f87171; cursor: pointer; padding: 0 2px; font-size: 14px; }
+  .add-card-btn { background: var(--surface-2); border: 1px dashed var(--border-strong); color: var(--text-muted); padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; }
+  .add-card-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .exp-cal-head { font-size:10px; font-weight:700; text-align:center; padding:4px 2px; color:var(--text-muted); text-transform:uppercase; }
+  .exp-cal-cell { background:var(--surface-2); border:1px solid var(--border); border-radius:6px; min-height:50px; padding:4px; cursor:pointer; display:flex; flex-direction:column; justify-content:space-between; transition:transform 0.1s; }
+  .exp-cal-cell:hover { transform:scale(1.03); border-color:var(--accent); }
+  .exp-cal-cell.empty { background:transparent; border-color:transparent; cursor:default; }
+  .exp-cal-cell.today { border-color:var(--accent); border-width:2px; }
+  .exp-cal-cell.selected { border-color:#fbbf24; border-width:2px; }
+  .exp-cal-day { font-size:11px; font-weight:600; color:var(--text); }
+  .exp-cal-value { font-size:10px; font-weight:700; color:#f87171; font-variant-numeric:tabular-nums; line-height:1.1; }
+  .exp-cal-in { font-size:9px; color:#22c55e; font-variant-numeric:tabular-nums; line-height:1; }
+  /* ============ MOBILE / PWA ============ */
+  @media (max-width: 768px) {
+    body { padding: 12px 10px; padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+    .container { padding: 0; }
+    h1 { font-size: 22px !important; }
+    h2 { font-size: 18px !important; }
+    h3 { font-size: 16px !important; }
+    .tabs { overflow-x: auto; -webkit-overflow-scrolling: touch; flex-wrap: nowrap !important; gap: 4px; padding-bottom: 4px; scrollbar-width: thin; }
+    .tabs::-webkit-scrollbar { height: 4px; }
+    .tab { flex-shrink: 0; padding: 9px 12px !important; font-size: 13px !important; white-space: nowrap; }
+    .panel { padding: 0 !important; }
+    .modal { max-width: 95vw !important; width: 95vw; max-height: 92vh !important; padding: 16px !important; }
+    .td-modal { max-width: 96vw !important; width: 96vw; max-height: 92vh !important; padding: 14px !important; }
+    .modal-bg { padding: 8px; }
+    .calendar-grid { gap: 2px !important; }
+    .cal-cell { min-height: 56px !important; padding: 3px 2px !important; font-size: 11px; }
+    .cal-day-num { font-size: 11px !important; }
+    .cal-events { display: none; }
+    .cal-task-badge { font-size: 8px !important; padding: 1px 4px !important; top: 2px !important; right: 2px !important; }
+    .cal-head { font-size: 10px !important; padding: 4px 2px !important; }
+    .calendar-controls { gap: 6px !important; }
+    .calendar-controls button { padding: 7px 10px !important; font-size: 12px !important; }
+    .info-banner { font-size: 12px !important; padding: 8px 10px !important; }
+    .gastos-top, .form-row, .stats-grid, .goals-grid { grid-template-columns: 1fr !important; gap: 10px !important; }
+    .form-group { margin-bottom: 10px; }
+    input, select, textarea, button { font-size: 16px !important; } /* 16px previne zoom no iOS */
+    .btn { padding: 10px 14px !important; min-height: 42px; }
+    .icon-btn { width: 36px !important; height: 36px !important; font-size: 16px !important; }
+    .ttree-btn { width: 28px !important; height: 28px !important; opacity: 1 !important; }
+    .ttree-check { width: 20px !important; height: 20px !important; min-width: 20px !important; }
+    .ttree-row { padding: 9px 10px !important; gap: 10px !important; }
+    .ttree-text { font-size: 15px !important; }
+    .ttree-children { padding-left: 14px !important; margin-left: 6px !important; }
+    .quick-add-grid { grid-template-columns: repeat(2, 1fr) !important; }
+    .lf-row { flex-direction: column; gap: 8px; }
+    .lf-group { width: 100%; }
+    .lf-group select, .lf-group input { width: 100%; }
+    .log-list .log-item, .log-list li { padding: 10px 8px !important; font-size: 13px; }
+    .streak-card, .summary-card { padding: 12px !important; }
+    .streak-num { font-size: 26px !important; }
+    .summary-value { font-size: 18px !important; }
+    .ttree-cat-select { min-width: 110px !important; }
+    .ttree-cat-filter { gap: 4px !important; }
+    .ttree-cat-chip { padding: 5px 10px !important; font-size: 12px !important; }
+    .td-row-input { flex-wrap: wrap !important; gap: 6px; }
+    .td-row-input input, .td-row-input select { min-width: 0 !important; flex: 1 1 100% !important; }
+    .td-row-input button { flex: 1 1 100% !important; }
+    canvas { max-height: 220px !important; }
+    .saturday-review { padding: 12px !important; }
+    .sat-grid { grid-template-columns: repeat(2, 1fr) !important; }
+    .now-banner { font-size: 12px !important; padding: 8px 10px !important; }
+    .exp-cal-cell { min-height: 42px !important; padding: 2px !important; }
+    .exp-cal-day { font-size: 9px !important; }
+    .exp-cal-value { font-size: 8px !important; }
+    .exp-cal-in { display: none; }
+    .exp-month-controls { flex-wrap: wrap; gap: 6px; }
+    table { font-size: 12px !important; }
+    /* tap target visual feedback */
+    button:active, .tab:active, .cal-cell:active { transform: scale(0.97); }
+  }
+  @media (max-width: 380px) {
+    body { padding: 8px 6px; }
+    .cal-cell { min-height: 48px !important; }
+    h1 { font-size: 19px !important; }
+    .tab { padding: 8px 10px !important; font-size: 12px !important; }
+  }
+  /* PWA standalone (when launched from home screen) */
+  @media (display-mode: standalone) {
+    body { padding-top: max(20px, env(safe-area-inset-top)) !important; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+    <div>
+      <h1>📅 Meu Cronograma</h1>
+      <p class="subtitle">Camila Solivo · construído em 20/05/2026</p>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-secondary" onclick="exportData()" title="Baixar backup .json">💾 Backup</button>
+      <button class="btn btn-secondary" onclick="document.getElementById('import-input').click()" title="Restaurar de um arquivo .json">📂 Restaurar</button>
+      <input type="file" id="import-input" accept=".json" style="display:none;" onchange="importData(this.files[0])" />
+    </div>
+  </header>
+  <div class="tabs">
+    <button class="tab active" data-tab="rotina">🗓️ Rotina</button>
+    <button class="tab" data-tab="calendario">📆 Maio/2026</button>
+    <button class="tab" data-tab="metas">🎯 Metas</button>
+    <button class="tab" data-tab="muay">🥊 Muay Thai</button>
+    <button class="tab" data-tab="academia">🏋️ Academia</button>
+    <button class="tab" data-tab="videos">🎥 Vídeos</button>
+    <button class="tab" data-tab="livros">📚 Livros</button>
+    <button class="tab" data-tab="diario">📓 Diário</button>
+    <button class="tab" data-tab="gastos">💸 Gastos</button>
+    <button class="tab" data-tab="tarefas">✅ Tarefas</button>
+  </div>
+  <div class="panel active" id="panel-rotina">
+    <div class="info-banner">Marque os blocos conforme cumpre. Os checks ficam salvos por uma semana e depois resetam automaticamente para o próximo ciclo.</div>
+    <div class="legend">
+      <div class="legend-item"><div class="dot dot-trabalho"></div>Trabalho</div>
+      <div class="legend-item"><div class="dot dot-treino"></div>Treino</div>
+      <div class="legend-item"><div class="dot dot-estudo"></div>Estudo</div>
+      <div class="legend-item"><div class="dot dot-pessoal"></div>Pessoal</div>
+      <div class="legend-item"><div class="dot dot-financ"></div>Finanças</div>
+      <div class="legend-item"><div class="dot dot-sono"></div>Sono</div>
+    </div>
+    <div class="week-grid" id="week-grid"></div>
+    <button class="reset-btn" onclick="resetRoutine()">↻ Resetar checks da semana</button>
+  </div>
+  <div class="panel" id="panel-calendario">
+    <div class="info-banner">Clique em qualquer dia para adicionar tarefas, reuniões e compromissos. Marque o checkbox quando concluir. Os treinos já estão marcados pela rotina.</div>
+    <div class="calendar-controls"><h2 id="cal-title">Maio 2026</h2></div>
+    <div class="calendar-grid" id="calendar-grid"></div>
+  </div>
+  <div class="panel" id="panel-metas">
+    <div class="info-banner">Metas até <strong>agosto/2026</strong>. Marque marcos conforme atinge — a barra de progresso atualiza sozinha.</div>
+    <div class="goals-grid" id="goals-grid"></div>
+  </div>
+  <div class="panel" id="panel-muay">
+    <div class="info-banner">Registre cada treino de Muay Thai. Meta: <strong>3x por semana</strong>.</div>
+    <div class="log-layout">
+      <div class="log-form">
+        <h3>+ Novo treino</h3>
+        <div class="form-group"><label>Data</label><input type="date" id="muay-date" /></div>
+        <div class="form-group"><label>Horário</label><input type="time" id="muay-time" value="19:00" /></div>
+        <div class="form-group"><label>Duração (min)</label><input type="number" id="muay-duration" value="90" min="0" /></div>
+        <div class="form-group"><label>Intensidade</label>
+          <select id="muay-intensity">
+            <option value="Leve">Leve</option>
+            <option value="Moderada" selected>Moderada</option>
+            <option value="Forte">Forte</option>
+            <option value="Muito forte">Muito forte</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Foco do treino</label><input type="text" id="muay-focus" placeholder="Ex: técnica, sparring, condicionamento" /></div>
+        <div class="form-group"><label>Notas (opcional)</label><textarea id="muay-notes" placeholder="Como se sentiu, evoluções..."></textarea></div>
+        <button class="btn btn-primary" onclick="addTraining('muay')">Salvar treino</button>
+      </div>
+      <div>
+        <div class="log-stats" id="muay-stats"></div>
+        <div class="log-list" id="muay-list"></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel" id="panel-academia">
+    <div class="info-banner">Registre cada ida à academia. Meta: <strong>2x por semana</strong> (manhã antes do trabalho).</div>
+    <div class="log-layout">
+      <div class="log-form">
+        <h3>+ Novo treino</h3>
+        <div class="form-group"><label>Fui?</label>
+          <select id="aca-went"><option value="sim" selected>Sim, fui</option><option value="nao">Não, faltei</option></select>
+        </div>
+        <div class="form-group"><label>Data</label><input type="date" id="aca-date" /></div>
+        <div class="form-group"><label>Horário</label><input type="time" id="aca-time" value="06:30" /></div>
+        <div class="form-group"><label>Duração (min)</label><input type="number" id="aca-duration" value="75" min="0" /></div>
+        <div class="form-group"><label>Grupo muscular</label>
+          <select id="aca-muscle">
+            <option>Peito + Tríceps</option><option>Costas + Bíceps</option><option>Pernas + Glúteo</option>
+            <option>Ombro + Abdômen</option><option>Full body</option><option>Cardio</option><option>Outro</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Notas (opcional)</label><textarea id="aca-notes" placeholder="Cargas, evolução, como se sentiu..."></textarea></div>
+        <button class="btn btn-primary" onclick="addTraining('aca')">Salvar registro</button>
+      </div>
+      <div>
+        <div class="log-stats" id="aca-stats"></div>
+        <div class="log-list" id="aca-list"></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel" id="panel-videos">
+    <div class="info-banner">Lista de vídeos / cursos que está assistindo ou já assistiu.</div>
+    <div class="log-layout">
+      <div class="log-form">
+        <h3>+ Novo vídeo</h3>
+        <div class="form-group"><label>Título</label><input type="text" id="vid-title" placeholder="Ex: Game Theory #23" /></div>
+        <div class="form-group"><label>Canal / Autor</label><input type="text" id="vid-channel" placeholder="Ex: Predictive History" /></div>
+        <div class="form-group"><label>Link (opcional)</label><input type="url" id="vid-url" placeholder="https://..." /></div>
+        <div class="form-group"><label>Status</label>
+          <select id="vid-status"><option value="assistindo" selected>Assistindo</option><option value="assistido">Assistido</option></select>
+        </div>
+        <div class="form-group"><label>Notas (opcional)</label><textarea id="vid-notes" placeholder="Insights, citações..."></textarea></div>
+        <button class="btn btn-primary" onclick="addVideo()">Salvar</button>
+      </div>
+      <div class="log-list" id="vid-list"></div>
+    </div>
+  </div>
+  <div class="panel" id="panel-livros">
+    <div class="info-banner">Lista de livros lendo ou lidos. Acompanhe páginas e marque quando concluir.</div>
+    <div class="log-layout">
+      <div class="log-form">
+        <h3>+ Novo livro</h3>
+        <div class="form-group"><label>Título</label><input type="text" id="liv-title" placeholder="Ex: Pai Rico, Pai Pobre" /></div>
+        <div class="form-group"><label>Autor</label><input type="text" id="liv-author" placeholder="Ex: Robert Kiyosaki" /></div>
+        <div class="form-group"><label>Páginas lidas</label><input type="number" id="liv-current" value="0" min="0" /></div>
+        <div class="form-group"><label>Total de páginas</label><input type="number" id="liv-total" placeholder="Ex: 320" min="0" /></div>
+        <div class="form-group"><label>Status</label>
+          <select id="liv-status"><option value="lendo" selected>Lendo</option><option value="lido">Lido</option></select>
+        </div>
+        <div class="form-group"><label>Notas (opcional)</label><textarea id="liv-notes" placeholder="Resumo, citações, aprendizados..."></textarea></div>
+        <button class="btn btn-primary" onclick="addBook()">Salvar</button>
+      </div>
+      <div class="log-list" id="liv-list"></div>
+    </div>
+  </div>
+  <div class="panel" id="panel-diario">
+    <div style="background:#1e1b4b;border-left:3px solid #a78bfa;padding:12px 16px;border-radius:8px;margin-bottom:14px;">
+      <div style="font-size:11px;color:#a78bfa;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">💭 Prompt do dia</div>
+      <div id="diary-prompt" style="font-size:14px;color:#e9d5ff;font-style:italic;"></div>
+      <button onclick="rotatePrompt()" style="margin-top:6px;background:none;border:1px dashed #a78bfa;color:#c4b5fd;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:11px;">↻ outro prompt</button>
+    </div>
+    <input type="text" id="diary-search" placeholder="🔎 buscar em entradas anteriores..." oninput="renderDiary()" style="width:100%;padding:8px 12px;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:8px;color:var(--text);font-size:13px;margin-bottom:14px;" />
+    <div class="log-layout">
+      <div class="log-form">
+        <h3>+ Nova entrada</h3>
+        <div class="form-group"><label>Data</label><input type="date" id="diary-date" /></div>
+        <div class="form-group"><label>Como foi o dia</label>
+          <select id="diary-mood">
+            <option value="1">😞 Difícil</option>
+            <option value="2">😕 Mais ou menos</option>
+            <option value="3" selected>😐 Normal</option>
+            <option value="4">🙂 Bom</option>
+            <option value="5">😄 Ótimo</option>
+          </select>
+        </div>
+        <div class="form-group"><label>O que aconteceu / como me senti</label><textarea id="diary-text" placeholder="Escreva livremente..." style="min-height: 160px;"></textarea></div>
+        <button class="btn btn-primary" onclick="addDiary()">Salvar entrada</button>
+      </div>
+      <div class="log-list" id="diary-list"></div>
+    </div>
+  </div>
+  <div class="panel" id="panel-gastos">
+    <div class="gastos-top">
+      <div class="streak-card">
+        <div class="streak-icon">🔥</div>
+        <div>
+          <div class="streak-num" id="streak-num">0</div>
+          <div class="streak-label">dias seguidos</div>
+        </div>
+        <div class="streak-dots" id="streak-dots"></div>
+      </div>
+      <div class="budget-card">
+        <div class="b-label">Orçamento do mês</div>
+        <div class="budget-meter"><div class="budget-fill" id="budget-fill" style="width:0%"></div></div>
+        <div class="budget-status" id="budget-status">Defina sua meta abaixo</div>
+        <input type="number" class="budget-input" id="budget-input" placeholder="Meta mensal (R$)" />
+      </div>
+    </div>
+    <div id="saturday-review-wrap"></div>
+    <div class="cards-section">
+      <div class="cards-header">
+        <div class="cards-header-label">💳 Meus cartões de crédito</div>
+        <button class="add-card-btn" onclick="addCard()">+ adicionar cartão</button>
+      </div>
+      <div class="cards-list" id="cards-list"></div>
+    </div>
+    <div class="quick-add">
+      <div class="quick-add-label">⚡ Lançamento rápido (1 clique)</div>
+      <div class="quick-buttons" id="quick-buttons"></div>
+    </div>
+    <div class="log-layout">
+      <div class="log-form">
+        <h3>+ Registrar lançamento</h3>
+        <div class="form-group"><label>Tipo</label>
+          <select id="gasto-type" onchange="onTypeChange()">
+            <option value="saida" selected>💸 Saída</option>
+            <option value="entrada">💰 Entrada</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Valor (R$)</label><input type="number" id="gasto-amount" step="0.01" min="0" placeholder="0,00" /></div>
+        <div class="form-group"><label>Descrição</label><input type="text" id="gasto-desc" placeholder="Ex: Almoço" /></div>
+        <div class="form-group"><label>Categoria</label><select id="gasto-category" onchange="onCategoryChange()"></select></div>
+        <div class="form-group"><label>Subcategoria (opcional)</label><input type="text" id="gasto-sub" list="sub-suggestions" placeholder="Ex: Restaurante, Mercado, Café" /><datalist id="sub-suggestions"></datalist></div>
+        <div class="form-group"><label>Forma de pagamento</label>
+          <select id="gasto-payment" onchange="onPaymentChange()">
+            <option>Crédito</option><option>Débito</option><option>Pix</option><option>Dinheiro</option><option>Boleto</option>
+          </select>
+        </div>
+        <div class="form-group" id="card-group" style="display:none;"><label>Cartão usado</label><select id="gasto-card"></select></div>
+        <button class="advanced-toggle" type="button" onclick="toggleAdvanced()" id="advanced-toggle-btn">+ mostrar mais opções</button>
+        <div id="advanced-section" style="display:none;">
+          <div class="form-group"><label>Função (50/30/20)</label>
+            <select id="gasto-function">
+              <option value="necessidade">🏠 Necessidade (50%)</option>
+              <option value="desejo">🎉 Desejo (30%)</option>
+              <option value="investimento">💎 Poupança / Investimento (20%)</option>
+            </select>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Auto-preenchido pela categoria — pode ajustar.</div>
+          </div>
+          <div class="form-group"><label>Frequência</label>
+            <select id="gasto-frequency">
+              <option value="unico" selected>📍 Único</option>
+              <option value="diario">📅 Diário</option>
+              <option value="semanal">📅 Semanal</option>
+              <option value="quinzenal">📅 Quinzenal</option>
+              <option value="mensal">📅 Mensal (fixo)</option>
+              <option value="anual">📅 Anual</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Data</label><input type="date" id="gasto-date" /></div>
+          <div class="form-group"><label>Como me senti? (opcional)</label>
+            <div class="emotion-picker">
+              <button type="button" class="emo-btn selected" data-emo=""><span class="emo-icon">—</span><span class="emo-label">não informar</span></button>
+              <button type="button" class="emo-btn" data-emo="valeu"><span class="emo-icon">😊</span><span class="emo-label">Valeu a pena</span></button>
+              <button type="button" class="emo-btn" data-emo="neutro"><span class="emo-icon">😐</span><span class="emo-label">Indiferente</span></button>
+              <button type="button" class="emo-btn" data-emo="arrependimento"><span class="emo-icon">😟</span><span class="emo-label">Arrependimento</span></button>
+              <button type="button" class="emo-btn" data-emo="impulso"><span class="emo-icon">🤔</span><span class="emo-label">Impulso</span></button>
+            </div>
+          </div>
+          <div class="form-group"><label>Notas</label><textarea id="gasto-notes" placeholder="Detalhes adicionais..."></textarea></div>
+        </div>
+        <button class="btn btn-primary" onclick="addExpense()" style="margin-top:10px;">Registrar</button>
+      </div>
+      <div>
+        <div class="month-filter">
+          <label style="font-size:12px;color:var(--text-muted);">Mês:</label>
+          <select id="gasto-month-filter"></select>
+        </div>
+        <div class="log-stats" id="gasto-stats"></div>
+        <div class="rule-cards" id="rule-cards"></div>
+        <div id="pattern-insights"></div>
+        <div class="charts-grid">
+          <div class="chart-card"><h4>Saídas por categoria</h4><div class="chart-wrap"><canvas id="chart-pie"></canvas></div></div>
+          <div class="chart-card"><h4>Total por categoria (R$)</h4><div class="chart-wrap"><canvas id="chart-bar"></canvas></div></div>
+        </div>
+        <div class="chart-card" style="margin-bottom:16px;">
+          <h4>Entradas vs Saídas por dia</h4>
+          <div class="chart-wrap" style="height:280px;"><canvas id="chart-daily"></canvas></div>
+        </div>
+        <div class="chart-card" style="margin-bottom:16px;">
+          <h4>Calendário de gastos do mês</h4>
+          <div id="expense-calendar" style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;font-size:11px;"></div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:8px;display:flex;align-items:center;gap:8px;">Intensidade do vermelho = mais gastos no dia. Clique em um dia para filtrar a lista.</div>
+        </div>
+        <div class="list-filters">
+          <div class="lf-row">
+            <div class="lf-group"><label>Período</label><select id="lf-period" onchange="onLfPeriodChange()"><option value="hoje">Hoje</option><option value="semana">7 dias</option><option value="mes" selected>Mês selecionado</option><option value="ano">Ano</option><option value="tudo">Tudo</option><option value="custom">Custom…</option></select></div>
+            <div class="lf-group" id="lf-custom-group" style="display:none;"><label>De</label><input type="date" id="lf-date-from" onchange="renderExpenses()" /></div>
+            <div class="lf-group" id="lf-custom-group-to" style="display:none;"><label>Até</label><input type="date" id="lf-date-to" onchange="renderExpenses()" /></div>
+            <div class="lf-group"><label>Categoria</label><select id="lf-category" onchange="renderExpenses()"><option value="">Todas</option></select></div>
+            <div class="lf-group"><label>Tipo</label><select id="lf-type" onchange="renderExpenses()"><option value="">Todos</option><option value="saida">💸 Saídas</option><option value="entrada">💰 Entradas</option></select></div>
+            <div class="lf-group" style="flex:1;min-width:160px;"><label>Busca</label><input type="text" id="lf-search" placeholder="descrição ou nota…" oninput="renderExpenses()" /></div>
+            <button class="lf-clear" onclick="clearListFilters()">limpar</button>
+          </div>
+          <div class="lf-count" id="lf-count"></div>
+        </div>
+        <div class="log-list" id="gasto-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="panel" id="panel-tarefas">
+  <div class="info-banner">Clique em qualquer dia e adicione tarefas com quantos níveis de subtarefas precisar. Marque o checkbox quando concluir — o nível de cima mostra o progresso automaticamente.</div>
+  <div class="calendar-controls" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px;">
+    <h2 id="ttree-cal-title" style="margin:0;"></h2>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <button class="btn btn-secondary" onclick="ttreeNavMonth(-1)">‹ anterior</button>
+      <button class="btn btn-secondary" onclick="ttreeNavMonth(0)">hoje</button>
+      <button class="btn btn-secondary" onclick="ttreeNavMonth(1)">próximo ›</button>
+    </div>
+  </div>
+  <div class="calendar-grid" id="ttree-calendar-grid"></div>
+</div>
+<div class="modal-bg" id="ttree-modal">
+  <div class="modal" style="max-width:640px;max-height:85vh;overflow-y:auto;">
+    <h3 id="ttree-modal-title">Tarefas do dia</h3>
+    <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+      <input type="text" id="ttree-new-input" placeholder="Nova tarefa…" style="flex:1;min-width:160px;" />
+      <select id="ttree-new-cat" class="ttree-cat-select"></select>
+      <button class="btn btn-secondary" onclick="ttreeCreateCategory()" title="Criar nova categoria" style="padding:7px 10px;">+ cat</button>
+      <button class="btn btn-secondary" onclick="ttreeManageCategories()" title="Gerenciar categorias personalizadas" style="padding:7px 10px;">⚙</button>
+      <button class="btn btn-primary" onclick="ttreeAddRoot()">+ tarefa</button>
+    </div>
+    <div class="ttree-cat-filter" id="ttree-cat-filter"></div>
+    <div id="ttree-list"></div>
+    <div class="modal-actions" style="margin-top:14px;">
+      <button class="btn btn-secondary" onclick="ttreeCloseModal()">Fechar</button>
+    </div>
+  </div>
+</div>
+<div class="modal-bg" id="ttree-detail-modal">
+  <div class="modal td-modal">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px;">
+      <h3 id="td-title" contenteditable="true" spellcheck="false" style="margin:0;flex:1;padding:6px 10px;border:1px dashed transparent;border-radius:6px;outline:none;font-size:18px;line-height:1.3;" title="Clique para editar"></h3>
+      <div style="display:flex;gap:6px;flex-shrink:0;">
+        <button class="icon-btn" id="td-done-btn" onclick="tdToggleDone()" title="Marcar/desmarcar" style="font-size:16px;">✓</button>
+        <button class="icon-btn danger" onclick="tdDelete()" title="Excluir tarefa">🗑️</button>
+      </div>
+    </div>
+    <div id="td-meta"></div>
+    <div class="td-section">
+      <div class="td-section-title">📝 Notas</div>
+      <textarea id="td-notes" placeholder="Descrição, contexto, próximos passos…" rows="3" oninput="tdSaveNotes()"></textarea>
+    </div>
+    <div class="td-section">
+      <div class="td-section-title">✅ Subtarefas <span id="td-subcount"></span></div>
+      <div class="td-row-input">
+        <input type="text" id="td-new-sub" placeholder="Nova subtarefa…" />
+        <button class="btn btn-primary" onclick="tdAddSub()">+</button>
+      </div>
+      <div id="td-sub-list"></div>
+    </div>
+    <div class="td-section">
+      <div class="td-section-title">🔗 Links</div>
+      <div class="td-row-input">
+        <input type="text" id="td-new-link-label" placeholder="Título (opcional)" style="flex:1;min-width:90px;" />
+        <input type="url" id="td-new-link-url" placeholder="https://…" style="flex:2;min-width:140px;" />
+        <button class="btn btn-primary" onclick="tdAddLink()">+</button>
+      </div>
+      <div id="td-link-list"></div>
+    </div>
+    <div class="td-section">
+      <div class="td-section-title">📎 Arquivos <span style="font-size:11px;color:var(--text-muted);font-weight:400;">(até 2MB cada)</span></div>
+      <input type="file" id="td-file-input" multiple onchange="tdAddFiles(this.files)" />
+      <div id="td-file-list"></div>
+    </div>
+    <div class="td-section">
+      <div class="td-section-title">🔌 Integrações <span style="font-size:11px;color:var(--text-muted);font-weight:400;">— cole links de email, drive, calendar, etc.</span></div>
+      <div class="td-row-input" style="flex-wrap:wrap;">
+        <select id="td-int-type" class="ttree-cat-select">
+          <option value="email">📧 Email</option>
+          <option value="calendar">📅 Calendar</option>
+          <option value="drive">📁 Drive</option>
+          <option value="doc">📄 Documento</option>
+          <option value="slack">💬 Slack/Chat</option>
+          <option value="meet">📹 Reunião</option>
+          <option value="notion">📓 Notion</option>
+          <option value="asana">✅ Asana</option>
+          <option value="whatsapp">💚 WhatsApp</option>
+          <option value="other">🔌 Outro</option>
+        </select>
+        <input type="text" id="td-int-label" placeholder="Descrição" style="flex:1;min-width:100px;" />
+        <input type="url" id="td-int-url" placeholder="https://… (opcional)" style="flex:2;min-width:140px;" />
+        <button class="btn btn-primary" onclick="tdAddIntegration()">+</button>
+      </div>
+      <div id="td-int-list"></div>
+    </div>
+    <div class="modal-actions" style="margin-top:14px;">
+      <button class="btn btn-secondary" onclick="tdClose()">Fechar</button>
+    </div>
+  </div>
+</div>
+<div class="modal-bg" id="edit-expense-modal">
+  <div class="modal" style="max-width:540px;max-height:88vh;overflow-y:auto;">
+    <h3>✏️ Editar lançamento</h3>
+    <div class="form-group"><label>Tipo</label><select id="edit-type" onchange="editOnTypeChange()"><option value="saida">💸 Saída</option><option value="entrada">💰 Entrada</option></select></div>
+    <div class="form-group"><label>Valor (R$)</label><input type="number" id="edit-amount" step="0.01" min="0" /></div>
+    <div class="form-group"><label>Descrição</label><input type="text" id="edit-desc" /></div>
+    <div class="form-group"><label>Categoria</label><select id="edit-category" onchange="editOnCategoryChange()"></select></div>
+    <div class="form-group"><label>Subcategoria</label><input type="text" id="edit-sub" /></div>
+    <div class="form-group"><label>Forma de pagamento</label><select id="edit-payment" onchange="editOnPaymentChange()"><option>Crédito</option><option>Débito</option><option>Pix</option><option>Dinheiro</option><option>Boleto</option></select></div>
+    <div class="form-group" id="edit-card-group" style="display:none;"><label>Cartão</label><select id="edit-card"></select></div>
+    <div class="form-group"><label>Frequência</label><select id="edit-frequency"><option value="unico">📍 Único</option><option value="diario">📅 Diário</option><option value="semanal">📅 Semanal</option><option value="quinzenal">📅 Quinzenal</option><option value="mensal">📅 Mensal</option><option value="anual">📅 Anual</option></select></div>
+    <div class="form-group"><label>Função (50/30/20)</label><select id="edit-function"><option value="necessidade">🏠 Necessidade</option><option value="desejo">🎉 Desejo</option><option value="investimento">💎 Poupança / Investimento</option></select></div>
+    <div class="form-group"><label>Data</label><input type="date" id="edit-date" /></div>
+    <div class="form-group"><label>Como me senti</label><select id="edit-emotion"><option value="">— não informar</option><option value="valeu">😊 Valeu a pena</option><option value="neutro">😐 Indiferente</option><option value="arrependimento">😟 Arrependimento</option><option value="impulso">🤔 Impulso</option></select></div>
+    <div class="form-group"><label>Notas</label><textarea id="edit-notes"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeEditExpense()">Cancelar</button>
+      <button class="btn btn-secondary" style="background:#7f1d1d;color:#fca5a5;border-color:#991b1b;" onclick="deleteEditExpense()">🗑️ Excluir</button>
+      <button class="btn btn-primary" onclick="saveEditExpense()">Salvar</button>
+    </div>
+  </div>
+</div>
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <h3 id="modal-title">Tarefas do dia</h3>
+    <ul class="event-list" id="event-list"></ul>
+    <input type="text" id="event-input" placeholder="Ex: Mandar email pro João" />
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Fechar</button>
+      <button class="btn btn-primary" onclick="addEvent()">+ Adicionar</button>
+    </div>
+  </div>
+</div>
+<script>
+if (window.Chart) {
+  Chart.defaults.color = '#e5e7eb';
+  Chart.defaults.borderColor = '#2a2a2a';
+  Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+}
+const routine = {
+  Segunda: { tags: ['muay', 'estudo'], blocks: [
+    { time: '07:30', label: 'Acordar + café', category: 'pessoal' },
+    { time: '08:40-09:00', label: 'Trajeto para o escritório', category: 'pessoal' },
+    { time: '09:00-18:00', label: 'Trabalho', category: 'trabalho' },
+    { time: '18:00-18:45', label: 'Trajeto + lanche pré-treino', category: 'pessoal' },
+    { time: '19:00-20:30', label: 'Muay Thai', category: 'treino' },
+    { time: '20:30-21:00', label: 'Banho + jantar', category: 'pessoal' },
+    { time: '21:00-23:00', label: 'Estudo CFA (2h)', category: 'estudo' },
+    { time: '23:00-23:45', label: 'Leitura', category: 'estudo' },
+    { time: '00:00', label: 'Dormir', category: 'sono' },
+  ]},
+  Terça: { tags: ['academia', 'estudo'], blocks: [
+    { time: '06:00', label: 'Acordar', category: 'pessoal' },
+    { time: '06:30-07:45', label: 'Academia · musculação', category: 'treino' },
+    { time: '08:00-08:40', label: 'Café + arrumar', category: 'pessoal' },
+    { time: '09:00-18:00', label: 'Trabalho', category: 'trabalho' },
+    { time: '18:30-19:00', label: 'Jantar + descanso', category: 'pessoal' },
+    { time: '19:00-21:00', label: 'Estudo Inglês (2h)', category: 'estudo' },
+    { time: '21:00-23:00', label: 'Tempo pessoal / parceiro(a)', category: 'pessoal' },
+    { time: '23:00-23:45', label: 'Leitura', category: 'estudo' },
+    { time: '00:00', label: 'Dormir', category: 'sono' },
+  ]},
+  Quarta: { tags: ['muay', 'estudo'], blocks: [
+    { time: '07:30', label: 'Acordar + café', category: 'pessoal' },
+    { time: '09:00-18:00', label: 'Trabalho', category: 'trabalho' },
+    { time: '19:00-20:30', label: 'Muay Thai', category: 'treino' },
+    { time: '20:30-21:00', label: 'Banho + jantar', category: 'pessoal' },
+    { time: '21:00-23:00', label: 'Estudo CFA (2h)', category: 'estudo' },
+    { time: '23:00-23:45', label: 'Leitura', category: 'estudo' },
+    { time: '00:00', label: 'Dormir', category: 'sono' },
+  ]},
+  Quinta: { tags: ['academia', 'estudo'], blocks: [
+    { time: '06:00', label: 'Acordar', category: 'pessoal' },
+    { time: '06:30-07:45', label: 'Academia · musculação', category: 'treino' },
+    { time: '08:00-08:40', label: 'Café + arrumar', category: 'pessoal' },
+    { time: '09:00-18:00', label: 'Trabalho', category: 'trabalho' },
+    { time: '18:30-19:30', label: 'Jantar', category: 'pessoal' },
+    { time: '20:00-22:00', label: 'Estudo Inglês (2h)', category: 'estudo' },
+    { time: '22:00-23:45', label: 'Lazer / parceiro(a)', category: 'pessoal' },
+    { time: '00:00', label: 'Dormir', category: 'sono' },
+  ]},
+  Sexta: { tags: ['muay', 'livre'], blocks: [
+    { time: '07:30', label: 'Acordar + café', category: 'pessoal' },
+    { time: '09:00-18:00', label: 'Trabalho', category: 'trabalho' },
+    { time: '19:00-20:30', label: 'Muay Thai', category: 'treino' },
+    { time: '20:30-22:00', label: 'Jantar / social', category: 'pessoal' },
+    { time: '22:00-00:00', label: 'Lazer livre', category: 'pessoal' },
+    { time: '00:00', label: 'Dormir', category: 'sono' },
+  ]},
+  Sábado: { tags: ['estudo', 'livre'], blocks: [
+    { time: '08:00-09:00', label: 'Acordar tranquilo', category: 'pessoal' },
+    { time: '09:00-12:00', label: 'Bloco estudo CFA (3h)', category: 'estudo' },
+    { time: '12:00-14:00', label: 'Almoço', category: 'pessoal' },
+    { time: '14:00-15:00', label: 'Revisão finanças da semana', category: 'financ' },
+    { time: '15:00-23:00', label: 'Lazer / social / livre', category: 'pessoal' },
+    { time: '00:00', label: 'Dormir', category: 'sono' },
+  ]},
+  Domingo: { tags: ['livre'], blocks: [
+    { time: '09:00-12:00', label: 'Manhã livre', category: 'pessoal' },
+    { time: '14:00-15:00', label: 'Estudo Inglês leve (podcast)', category: 'estudo' },
+    { time: '17:00-18:00', label: 'Planejar a próxima semana', category: 'pessoal' },
+    { time: '18:00-23:30', label: 'Lazer / descanso', category: 'pessoal' },
+    { time: '00:00', label: 'Dormir', category: 'sono' },
+  ]},
+};
+const tagLabel = { academia: '🏋️ Academia', muay: '🥊 Muay Thai', livre: '✨ Mais leve', estudo: '📚 Estudo forte' };
+function weekKey() {
+  const d = new Date();
+  const day = d.getDay();
+  const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+  const monday = new Date(d.setDate(diff));
+  return monday.toISOString().slice(0, 10);
+}
+const ROUTINE_KEY = 'cronograma_routine_' + weekKey();
+const EVENTS_KEY = 'cronograma_events';
+const GOALS_KEY = 'cronograma_goals';
+const FINANCE_KEY = 'cronograma_finance';
+const MUAY_KEY = 'cronograma_muay';
+const ACA_KEY = 'cronograma_academia';
+const VIDEOS_KEY = 'cronograma_videos';
+const BOOKS_KEY = 'cronograma_books';
+const DIARY_KEY = 'cronograma_diary';
+const EXPENSES_KEY = 'cronograma_expenses';
+function getStored(key, fallback) {
+  try { const v = JSON.parse(localStorage.getItem(key)); return v === null ? fallback : v; } catch (e) { return fallback; }
+}
+function setStored(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function fmtDate(iso) { if (!iso) return ''; const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; }
+function fmtMoney(v) { return 'R$ ' + (Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function todayIso() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+    if (tab.dataset.tab === 'gastos') setTimeout(renderExpenses, 50);
+  });
+});
+function renderRoutine() {
+  const grid = document.getElementById('week-grid');
+  const checks = getStored(ROUTINE_KEY, {});
+  grid.innerHTML = '';
+  Object.entries(routine).forEach(([day, data]) => {
+    const card = document.createElement('div');
+    card.className = 'day-card';
+    let tags = data.tags.map(t => `<span class="day-tag tag-${t}">${tagLabel[t]}</span>`).join('');
+    let blocks = data.blocks.map((b, i) => {
+      const id = day + '-' + i;
+      const done = checks[id] ? 'done' : '';
+      return `<label class="block ${done}"><input type="checkbox" class="check" data-id="${id}" ${checks[id] ? 'checked' : ''}/><div class="dot dot-${b.category}"></div><div class="block-time">${b.time}</div><div class="block-label">${b.label}</div></label>`;
+    }).join('');
+    card.innerHTML = `<div class="day-header">${day}</div>${tags}${blocks}`;
+    grid.appendChild(card);
+  });
+  grid.querySelectorAll('.check').forEach(cb => {
+    cb.addEventListener('change', e => {
+      const id = e.target.dataset.id;
+      const data = getStored(ROUTINE_KEY, {});
+      data[id] = e.target.checked;
+      setStored(ROUTINE_KEY, data);
+      e.target.closest('.block').classList.toggle('done', e.target.checked);
+    });
+  });
+}
+function resetRoutine() {
+  if (!confirm('Resetar todos os checks da semana?')) return;
+  setStored(ROUTINE_KEY, {});
+  renderRoutine();
+}
+const YEAR = 2026, MONTH = 4;
+function renderCalendar() {
+  const grid = document.getElementById('calendar-grid');
+  grid.innerHTML = '';
+  ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].forEach(d => {
+    const h = document.createElement('div');
+    h.className = 'cal-head';
+    h.textContent = d;
+    grid.appendChild(h);
+  });
+  const first = new Date(YEAR, MONTH, 1).getDay();
+  const daysInMonth = new Date(YEAR, MONTH + 1, 0).getDate();
+  for (let i = 0; i < first; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell empty';
+    grid.appendChild(cell);
+  }
+  const events = getStored(EVENTS_KEY, {});
+  for (let day = 1; day <= daysInMonth; day++) {
+    const date = new Date(YEAR, MONTH, day);
+    const weekday = date.getDay();
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell';
+    if (day === 20) cell.classList.add('today');
+    const recurrent = [];
+    if ([1,3,5].includes(weekday)) recurrent.push({ cls: 'recurrent-muay', txt: '🥊 Muay Thai' });
+    if ([2,4].includes(weekday)) recurrent.push({ cls: 'recurrent-academia', txt: '🏋️ Academia' });
+    const key = `${YEAR}-${String(MONTH+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const customEvents = events[key] || [];
+    const pending = customEvents.filter(e => !eventDone(e)).length;
+    const doneCount = customEvents.filter(e => eventDone(e)).length;
+    const badge = customEvents.length > 0 ? `<div class="cal-task-badge" style="background:${pending>0?'#3b82f6':'#22c55e'};">${pending}/${customEvents.length}</div>` : '';
+    cell.innerHTML = `<div class="cal-day-num">${day}</div>${badge}<div class="cal-events">${recurrent.map(r => `<div class="cal-event ${r.cls}">${r.txt}</div>`).join('')}${customEvents.map(e => `<div class="cal-event custom ${eventDone(e)?'done':''}">${escapeHtml(eventText(e))}</div>`).join('')}</div>`;
+    cell.addEventListener('click', () => openModal(key, day));
+    grid.appendChild(cell);
+  }
+}
+let modalKey = null;
+function openModal(key, day) {
+  modalKey = key;
+  document.getElementById('modal-title').textContent = `Dia ${day} de Maio · Compromissos`;
+  renderEventList();
+  document.getElementById('modal-bg').classList.add('show');
+  document.getElementById('event-input').focus();
+}
+function closeModal() {
+  document.getElementById('modal-bg').classList.remove('show');
+  document.getElementById('event-input').value = '';
+}
+function eventText(e) { return typeof e === 'string' ? e : (e.text || ''); }
+function eventDone(e) { return typeof e === 'object' && e.done === true; }
+function renderEventList() {
+  const events = getStored(EVENTS_KEY, {});
+  const list = events[modalKey] || [];
+  const ul = document.getElementById('event-list');
+  if (list.length === 0) {
+    ul.innerHTML = '<li style="background:transparent;color:#6b7280;justify-content:center;">Sem tarefas para esse dia</li>';
+  } else {
+    ul.innerHTML = list.map((e, i) => {
+      const text = eventText(e); const done = eventDone(e);
+      return `<li class="${done?'done':''}"><label class="task-label"><input type="checkbox" class="task-check" ${done?'checked':''} onchange="toggleTask(${i}, this.checked)" /><span class="task-text">${escapeHtml(text)}</span></label><button class="remove" onclick="removeEvent(${i})" title="apagar">×</button></li>`;
+    }).join('');
+  }
+}
+function addEvent() {
+  const input = document.getElementById('event-input');
+  const val = input.value.trim();
+  if (!val) return;
+  const events = getStored(EVENTS_KEY, {});
+  if (!events[modalKey]) events[modalKey] = [];
+  events[modalKey].push({ text: val, done: false });
+  setStored(EVENTS_KEY, events);
+  input.value = '';
+  renderEventList();
+  renderCalendar();
+}
+function toggleTask(idx, done) {
+  const events = getStored(EVENTS_KEY, {});
+  if (!events[modalKey] || !events[modalKey][idx]) return;
+  let item = events[modalKey][idx];
+  if (typeof item === 'string') item = { text: item, done: false };
+  item.done = done;
+  events[modalKey][idx] = item;
+  setStored(EVENTS_KEY, events);
+  renderEventList();
+  renderCalendar();
+}
+function removeEvent(idx) {
+  const events = getStored(EVENTS_KEY, {});
+  events[modalKey].splice(idx, 1);
+  if (events[modalKey].length === 0) delete events[modalKey];
+  setStored(EVENTS_KEY, events);
+  renderEventList();
+  renderCalendar();
+}
+document.getElementById('event-input').addEventListener('keypress', e => { if (e.key === 'Enter') addEvent(); });
+document.getElementById('modal-bg').addEventListener('click', e => { if (e.target.id === 'modal-bg') closeModal(); });
+</script>
+<script>
+const goalsData = [
+  { id: 'financ', icon: '💰', title: 'Organizar finanças & poupar', deadline: 'Até 31/08/2026', type: 'finance' },
+  { id: 'cfa', icon: '📈', title: 'CFA Nível 1', deadline: 'Até 31/08/2026', milestones: [
+    'Ethical & Professional Standards','Quantitative Methods','Economics',
+    'Financial Statement Analysis','Corporate Issuers','Equity Investments',
+    'Fixed Income','Derivatives','Alternative Investments','Portfolio Management',
+  ]},
+  { id: 'ingles', icon: '🇬🇧', title: 'Inglês fluente (B2 → C1)', deadline: 'Até 31/08/2026', milestones: [
+    'Concluir 1 livro inteiro em inglês','Conversation 2x/semana por 3 meses',
+    'Assistir 10 filmes sem legenda','Aplicar prova de nível (TOEFL/IELTS)',
+  ]},
+  { id: 'saude', icon: '💪', title: 'Saúde & condicionamento', deadline: 'Hábito contínuo', milestones: [
+    'Manter 5 treinos/semana por 3 meses','Dormir 7h30 em pelo menos 5 dias/semana',
+    'Avaliação física inicial','Reavaliação física aos 3 meses',
+  ]},
+];
+function renderGoals() {
+  const grid = document.getElementById('goals-grid');
+  const goalsState = getStored(GOALS_KEY, {});
+  const fin = getStored(FINANCE_KEY, { meta: '', atual: '', renda: '', custo: '' });
+  grid.innerHTML = '';
+  goalsData.forEach(g => {
+    const card = document.createElement('div');
+    card.className = 'goal-card';
+    if (g.type === 'finance') {
+      const meta = parseFloat(fin.meta) || 0;
+      const atual = parseFloat(fin.atual) || 0;
+      const pct = meta > 0 ? Math.min(100, Math.round((atual/meta)*100)) : 0;
+      card.innerHTML = `<h3><span class="goal-icon">${g.icon}</span>${g.title}</h3><div class="deadline">${g.deadline}</div><div class="finance-row"><label>Renda mensal (R$)</label><input type="number" class="finance-input" data-fin="renda" value="${fin.renda || ''}" placeholder="Ex: 8000"/></div><div class="finance-row"><label>Custos fixos (R$)</label><input type="number" class="finance-input" data-fin="custo" value="${fin.custo || ''}" placeholder="Ex: 4500"/></div><div class="finance-row"><label>Meta de reserva (R$)</label><input type="number" class="finance-input" data-fin="meta" value="${fin.meta || ''}" placeholder="Ex: 30000"/></div><div class="finance-row"><label>Já poupado (R$)</label><input type="number" class="finance-input" data-fin="atual" value="${fin.atual || ''}" placeholder="Ex: 5000"/></div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div><div class="progress-text">${pct}% da meta</div><div style="margin-top:10px;font-size:12px;color:var(--text-muted);line-height:1.6;">${(fin.renda && fin.custo) ? `<strong>Sobra mensal estimada:</strong> R$ ${(parseFloat(fin.renda)-parseFloat(fin.custo)).toLocaleString('pt-BR')}` : `Preencha renda e custos para ver sua sobra mensal.`}</div>`;
+    } else {
+      const ms = goalsState[g.id] || {};
+      const done = Object.values(ms).filter(Boolean).length;
+      const total = g.milestones.length;
+      const pct = total > 0 ? Math.round((done/total)*100) : 0;
+      card.innerHTML = `<h3><span class="goal-icon">${g.icon}</span>${g.title}</h3><div class="deadline">${g.deadline}</div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div><div class="progress-text">${done} de ${total} concluídos · ${pct}%</div><ul class="milestone-list">${g.milestones.map((m, i) => `<li class="${ms[i] ? 'done' : ''}"><input type="checkbox" data-goal="${g.id}" data-idx="${i}" ${ms[i] ? 'checked' : ''}/><span>${m}</span></li>`).join('')}</ul>`;
+    }
+    grid.appendChild(card);
+  });
+  grid.querySelectorAll('input[type=checkbox][data-goal]').forEach(cb => {
+    cb.addEventListener('change', e => {
+      const g = e.target.dataset.goal, i = e.target.dataset.idx;
+      const state = getStored(GOALS_KEY, {});
+      if (!state[g]) state[g] = {};
+      state[g][i] = e.target.checked;
+      setStored(GOALS_KEY, state);
+      renderGoals();
+    });
+  });
+  grid.querySelectorAll('input.finance-input').forEach(input => {
+    input.addEventListener('change', e => {
+      const f = getStored(FINANCE_KEY, {});
+      f[e.target.dataset.fin] = e.target.value;
+      setStored(FINANCE_KEY, f);
+      renderGoals();
+    });
+  });
+}
+function addTraining(type) {
+  const prefix = type === 'muay' ? 'muay' : 'aca';
+  const key = type === 'muay' ? MUAY_KEY : ACA_KEY;
+  const entry = { id: uid(), date: document.getElementById(prefix + '-date').value || todayIso() };
+  if (type === 'muay') {
+    entry.time = document.getElementById('muay-time').value;
+    entry.duration = document.getElementById('muay-duration').value;
+    entry.intensity = document.getElementById('muay-intensity').value;
+    entry.focus = document.getElementById('muay-focus').value.trim();
+    entry.notes = document.getElementById('muay-notes').value.trim();
+    entry.went = 'sim';
+  } else {
+    entry.went = document.getElementById('aca-went').value;
+    entry.time = document.getElementById('aca-time').value;
+    entry.duration = document.getElementById('aca-duration').value;
+    entry.muscle = document.getElementById('aca-muscle').value;
+    entry.notes = document.getElementById('aca-notes').value.trim();
+  }
+  const list = getStored(key, []);
+  list.unshift(entry);
+  setStored(key, list);
+  if (type === 'muay') {
+    document.getElementById('muay-focus').value = '';
+    document.getElementById('muay-notes').value = '';
+    renderMuay();
+  } else {
+    document.getElementById('aca-notes').value = '';
+    renderAca();
+  }
+}
+function deleteEntry(key, id, render) {
+  if (!confirm('Apagar este registro?')) return;
+  const list = getStored(key, []).filter(e => e.id !== id);
+  setStored(key, list);
+  render();
+}
+function countInWeek(list) {
+  const d = new Date();
+  const day = d.getDay();
+  const monday = new Date(d);
+  monday.setDate(d.getDate() - day + (day === 0 ? -6 : 1));
+  monday.setHours(0,0,0,0);
+  return list.filter(e => new Date(e.date) >= monday && e.went === 'sim').length;
+}
+function countInMonth(list) {
+  const d = new Date();
+  return list.filter(e => {
+    const ed = new Date(e.date);
+    return ed.getMonth() === d.getMonth() && ed.getFullYear() === d.getFullYear() && e.went === 'sim';
+  }).length;
+}
+function renderMuay() {
+  const list = getStored(MUAY_KEY, []);
+  document.getElementById('muay-stats').innerHTML = `<div class="stat-pill"><strong>${countInWeek(list)}/3</strong>esta semana</div><div class="stat-pill"><strong>${countInMonth(list)}</strong>este mês</div><div class="stat-pill"><strong>${list.length}</strong>total</div>`;
+  const out = document.getElementById('muay-list');
+  if (list.length === 0) { out.innerHTML = '<div class="empty-state">Nenhum treino registrado ainda. Adicione o primeiro!</div>'; return; }
+  out.innerHTML = list.map(e => `<div class="log-entry"><div class="log-entry-header"><div><div class="log-date">${fmtDate(e.date)} · ${e.time || ''}</div><div class="log-title">🥊 Muay Thai — ${escapeHtml(e.focus || 'Treino')}</div></div><div class="log-actions"><button class="icon-btn danger" onclick="deleteEntry('${MUAY_KEY}','${e.id}', renderMuay)">🗑️</button></div></div><div class="log-meta"><span class="log-meta-item">${e.duration || '—'} min</span><span class="log-meta-item">Intensidade: ${e.intensity || '—'}</span></div>${e.notes ? `<div class="log-notes">${escapeHtml(e.notes)}</div>` : ''}</div>`).join('');
+}
+function renderAca() {
+  const list = getStored(ACA_KEY, []);
+  document.getElementById('aca-stats').innerHTML = `<div class="stat-pill"><strong>${countInWeek(list)}/2</strong>esta semana</div><div class="stat-pill"><strong>${countInMonth(list)}</strong>este mês</div><div class="stat-pill"><strong>${list.length}</strong>total</div>`;
+  const out = document.getElementById('aca-list');
+  if (list.length === 0) { out.innerHTML = '<div class="empty-state">Nenhum registro ainda.</div>'; return; }
+  out.innerHTML = list.map(e => {
+    const wasOk = e.went === 'sim';
+    return `<div class="log-entry" style="${wasOk ? '' : 'opacity:0.65;'}"><div class="log-entry-header"><div><div class="log-date">${fmtDate(e.date)}${wasOk ? ' · ' + (e.time || '') : ''}</div><div class="log-title">${wasOk ? '🏋️' : '❌'} ${escapeHtml(e.muscle || 'Treino')}</div></div><div class="log-actions"><button class="icon-btn danger" onclick="deleteEntry('${ACA_KEY}','${e.id}', renderAca)">🗑️</button></div></div><div class="log-meta">${wasOk ? `<span class="log-meta-item">${e.duration || '—'} min</span>` : '<span class="log-meta-item">Faltei</span>'}</div>${e.notes ? `<div class="log-notes">${escapeHtml(e.notes)}</div>` : ''}</div>`;
+  }).join('');
+}
+function addVideo() {
+  const title = document.getElementById('vid-title').value.trim();
+  if (!title) { alert('Coloque um título.'); return; }
+  const entry = { id: uid(), date: todayIso(), title, channel: document.getElementById('vid-channel').value.trim(), url: document.getElementById('vid-url').value.trim(), status: document.getElementById('vid-status').value, notes: document.getElementById('vid-notes').value.trim() };
+  const list = getStored(VIDEOS_KEY, []);
+  list.unshift(entry);
+  setStored(VIDEOS_KEY, list);
+  ['vid-title','vid-channel','vid-url','vid-notes'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('vid-status').value = 'assistindo';
+  renderVideos();
+}
+function toggleVideoStatus(id) {
+  const list = getStored(VIDEOS_KEY, []);
+  const v = list.find(x => x.id === id);
+  if (v) { v.status = v.status === 'assistindo' ? 'assistido' : 'assistindo'; setStored(VIDEOS_KEY, list); renderVideos(); }
+}
+function renderVideos() {
+  const list = getStored(VIDEOS_KEY, []);
+  const out = document.getElementById('vid-list');
+  if (list.length === 0) { out.innerHTML = '<div class="empty-state">Sem vídeos cadastrados.</div>'; return; }
+  out.innerHTML = list.map(e => `<div class="log-entry"><div class="log-entry-header"><div><div class="log-date">Adicionado ${fmtDate(e.date)}</div><div class="log-title">🎥 ${escapeHtml(e.title)}<span class="status-badge status-${e.status}">${e.status}</span></div></div><div class="log-actions"><button class="icon-btn" onclick="toggleVideoStatus('${e.id}')" title="Alternar status">✓</button><button class="icon-btn danger" onclick="deleteEntry('${VIDEOS_KEY}','${e.id}', renderVideos)">🗑️</button></div></div><div class="log-meta">${e.channel ? `<span class="log-meta-item">📺 ${escapeHtml(e.channel)}</span>` : ''}${e.url ? `<a class="log-link" href="${escapeHtml(e.url)}" target="_blank">🔗 abrir</a>` : ''}</div>${e.notes ? `<div class="log-notes">${escapeHtml(e.notes)}</div>` : ''}</div>`).join('');
+}
+function addBook() {
+  const title = document.getElementById('liv-title').value.trim();
+  if (!title) { alert('Coloque um título.'); return; }
+  const entry = { id: uid(), date: todayIso(), title, author: document.getElementById('liv-author').value.trim(), current: parseInt(document.getElementById('liv-current').value) || 0, total: parseInt(document.getElementById('liv-total').value) || 0, status: document.getElementById('liv-status').value, notes: document.getElementById('liv-notes').value.trim() };
+  const list = getStored(BOOKS_KEY, []);
+  list.unshift(entry);
+  setStored(BOOKS_KEY, list);
+  ['liv-title','liv-author','liv-notes'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('liv-current').value = 0;
+  document.getElementById('liv-total').value = '';
+  document.getElementById('liv-status').value = 'lendo';
+  renderBooks();
+}
+function updateBookProgress(id) {
+  const newVal = prompt('Páginas lidas até agora:');
+  if (newVal === null) return;
+  const list = getStored(BOOKS_KEY, []);
+  const b = list.find(x => x.id === id);
+  if (b) { b.current = parseInt(newVal) || 0; if (b.total > 0 && b.current >= b.total) b.status = 'lido'; setStored(BOOKS_KEY, list); renderBooks(); }
+}
+function renderBooks() {
+  const list = getStored(BOOKS_KEY, []);
+  const out = document.getElementById('liv-list');
+  if (list.length === 0) { out.innerHTML = '<div class="empty-state">Nenhum livro cadastrado ainda.</div>'; return; }
+  out.innerHTML = list.map(e => {
+    const pct = e.total > 0 ? Math.min(100, Math.round((e.current/e.total)*100)) : 0;
+    return `<div class="log-entry"><div class="log-entry-header"><div><div class="log-date">Adicionado ${fmtDate(e.date)}</div><div class="log-title">📚 ${escapeHtml(e.title)}<span class="status-badge status-${e.status}">${e.status}</span></div></div><div class="log-actions"><button class="icon-btn" onclick="updateBookProgress('${e.id}')" title="Atualizar progresso">✎</button><button class="icon-btn danger" onclick="deleteEntry('${BOOKS_KEY}','${e.id}', renderBooks)">🗑️</button></div></div><div class="log-meta">${e.author ? `<span class="log-meta-item">✍️ ${escapeHtml(e.author)}</span>` : ''}${e.total > 0 ? `<span class="log-meta-item">${e.current}/${e.total} pág</span>` : ''}</div>${e.total > 0 ? `<div class="progress-track" style="margin: 8px 0 4px;"><div class="progress-fill" style="width:${pct}%"></div></div><div class="progress-text">${pct}%</div>` : ''}${e.notes ? `<div class="log-notes">${escapeHtml(e.notes)}</div>` : ''}</div>`;
+  }).join('');
+}
+function addDiary() {
+  const text = document.getElementById('diary-text').value.trim();
+  if (!text) { alert('Escreva algo antes de salvar.'); return; }
+  const entry = { id: uid(), date: document.getElementById('diary-date').value || todayIso(), mood: document.getElementById('diary-mood').value, text };
+  const list = getStored(DIARY_KEY, []);
+  list.unshift(entry);
+  setStored(DIARY_KEY, list);
+  document.getElementById('diary-text').value = '';
+  document.getElementById('diary-mood').value = '3';
+  renderDiary();
+}
+const DIARY_PROMPTS = [
+  'Como você se sentiu ao acordar hoje?',
+  'Qual foi o momento mais difícil do dia?',
+  'Pelo que você é grata hoje?',
+  'O que você aprendeu sobre si mesma hoje?',
+  'O que você faria diferente?',
+  'Qual conquista pequena merece reconhecimento?',
+  'O que está pesando na cabeça?',
+  'Quem fez seu dia melhor hoje?',
+  'O que te deu energia hoje? E o que drenou?',
+  'Se hoje fosse um capítulo de um livro, qual seria o título?',
+  'Que padrão você notou em si esta semana?',
+  'O que você gostaria de soltar antes de dormir?',
+  'Qual foi um momento de presença total hoje?',
+  'Que decisão pequena fez bem hoje?',
+];
+function rotatePrompt() {
+  const el = document.getElementById('diary-prompt');
+  if (!el) return;
+  const idx = Math.floor(Math.random() * DIARY_PROMPTS.length);
+  el.textContent = '"' + DIARY_PROMPTS[idx] + '"';
+}
+function renderDiary() {
+  const list = getStored(DIARY_KEY, []);
+  const search = (document.getElementById('diary-search')?.value || '').trim().toLowerCase();
+  const filtered = search ? list.filter(e => (e.text || '').toLowerCase().includes(search)) : list;
+  const out = document.getElementById('diary-list');
+  if (filtered.length === 0) {
+    out.innerHTML = list.length === 0
+      ? '<div class="empty-state">Sem entradas no diário ainda. Comece hoje!</div>'
+      : '<div class="empty-state">Nenhum resultado para essa busca.</div>';
+    return;
+  }
+  const moodEmoji = { '1':'😞','2':'😕','3':'😐','4':'🙂','5':'😄' };
+  out.innerHTML = filtered.map(e => `<div class="log-entry"><div class="log-entry-header"><div><div class="log-date">${fmtDate(e.date)}</div><div class="log-title">${moodEmoji[e.mood] || '📓'} ${fmtDate(e.date)}</div></div><div class="log-actions"><button class="icon-btn danger" onclick="deleteEntry('${DIARY_KEY}','${e.id}', renderDiary)">🗑️</button></div></div><div class="log-notes">${escapeHtml(e.text)}</div></div>`).join('');
+}
+const CATEGORIES_OUT = ['Alimentação','Transporte','Moradia','Lazer','Saúde','Educação','Vestuário','Assinaturas','Outros'];
+const CATEGORIES_IN = ['Salário','Freelance','Investimentos','Bônus','Reembolso','Presente','Outros'];
+const CATEGORY_COLORS = { 'Alimentação':'#ef4444','Transporte':'#f59e0b','Moradia':'#8b5cf6','Lazer':'#ec4899','Saúde':'#10b981','Educação':'#3b82f6','Vestuário':'#06b6d4','Assinaturas':'#a855f7','Outros':'#6b7280','Salário':'#22c55e','Freelance':'#14b8a6','Investimentos':'#84cc16','Bônus':'#10b981','Reembolso':'#06b6d4','Presente':'#a3e635' };
+const BUDGET_KEY = 'cronograma_budget';
+const QUICK_KEY = 'cronograma_quick';
+const CARDS_KEY = 'cronograma_cards';
+const FREQ_LABELS = { unico:'Único', diario:'📅 Diário', semanal:'📅 Semanal', quinzenal:'📅 Quinzenal', mensal:'📌 Mensal', anual:'📅 Anual' };
+const FREQ_COLORS = { unico:{bg:'#374151',c:'#d1d5db'}, diario:{bg:'#7c2d12',c:'#fdba74'}, semanal:{bg:'#422006',c:'#fcd34d'}, quinzenal:{bg:'#451a03',c:'#fbbf24'}, mensal:{bg:'#1e3a8a',c:'#93c5fd'}, anual:{bg:'#312e81',c:'#a5b4fc'} };
+function computeClosingDate(purchaseDateIso, closingDay) {
+  if (!purchaseDateIso || !closingDay) return '';
+  const [y, m, d] = purchaseDateIso.split('-').map(Number);
+  const dayOfPurchase = d;
+  let year = y, month = m;
+  if (dayOfPurchase > closingDay) { month++; if (month > 12) { month = 1; year++; } }
+  const maxDay = new Date(year, month, 0).getDate();
+  const cd = Math.min(closingDay, maxDay);
+  return `${year}-${String(month).padStart(2,'0')}-${String(cd).padStart(2,'0')}`;
+}
+function addCard() {
+  const name = prompt('Nome do cartão (ex: Itaú Click, Nubank, Inter):');
+  if (!name || !name.trim()) return;
+  const dayStr = prompt(`Dia de fechamento da fatura do "${name.trim()}" (1-31):`);
+  const day = parseInt(dayStr);
+  if (!day || day < 1 || day > 31) { alert('Dia inválido. Use número entre 1 e 31.'); return; }
+  const cards = getStored(CARDS_KEY, []);
+  cards.push({ id: uid(), name: name.trim(), closingDay: day });
+  setStored(CARDS_KEY, cards);
+  renderCards();
+  renderCardSelect();
+}
+function removeCard(id) {
+  if (!confirm('Remover este cartão? Lançamentos já registrados continuam intactos.')) return;
+  const cards = getStored(CARDS_KEY, []).filter(c => c.id !== id);
+  setStored(CARDS_KEY, cards);
+  renderCards();
+  renderCardSelect();
+}
+function renderCards() {
+  const cards = getStored(CARDS_KEY, []);
+  const out = document.getElementById('cards-list');
+  if (cards.length === 0) {
+    out.innerHTML = '<div style="color:var(--text-muted);font-size:12px;">Nenhum cartão cadastrado. Adicione um para automatizar a data de fechamento.</div>';
+    return;
+  }
+  out.innerHTML = cards.map(c => `<div class="card-chip"><span>💳</span><div><div class="card-chip-name">${escapeHtml(c.name)}</div><div class="card-chip-day">fecha dia ${c.closingDay}</div></div><button class="card-chip-remove" onclick="removeCard('${c.id}')" title="remover">×</button></div>`).join('');
+}
+function renderCardSelect() {
+  const cards = getStored(CARDS_KEY, []);
+  const sel = document.getElementById('gasto-card');
+  if (cards.length === 0) {
+    sel.innerHTML = '<option value="">Nenhum cartão cadastrado</option>';
+  } else {
+    sel.innerHTML = cards.map(c => `<option value="${c.id}">${escapeHtml(c.name)} (fecha dia ${c.closingDay})</option>`).join('');
+  }
+}
+const DEFAULT_QUICK = [
+  { icon: '☕', desc: 'Café', amount: 10, category: 'Alimentação', sub: 'Café', payment: 'Pix', function: 'desejo' },
+  { icon: '🍽️', desc: 'Restaurante', amount: 60, category: 'Alimentação', sub: 'Restaurante', payment: 'Crédito', function: 'desejo' },
+  { icon: '🛒', desc: 'Supermercado', amount: 200, category: 'Alimentação', sub: 'Mercado', payment: 'Débito', function: 'necessidade' },
+  { icon: '🚗', desc: 'Uber', amount: 25, category: 'Transporte', sub: 'App', payment: 'Crédito', function: 'necessidade' },
+  { icon: '🚇', desc: 'Metrô', amount: 5, category: 'Transporte', sub: 'Público', payment: 'Débito', function: 'necessidade' },
+  { icon: '🍺', desc: 'Bar', amount: 80, category: 'Lazer', sub: 'Bar', payment: 'Crédito', function: 'desejo' },
+  { icon: '✈️', desc: 'Viagem/Exp', amount: 0, category: 'Lazer', sub: 'Viagem', payment: 'Crédito', function: 'desejo' },
+  { icon: '🛍️', desc: 'Compras', amount: 100, category: 'Vestuário', sub: '', payment: 'Crédito', function: 'desejo' },
+];
+const AUTO_FUNCTION = { 'Alimentação':'necessidade', 'Transporte':'necessidade', 'Moradia':'necessidade', 'Saúde':'necessidade', 'Lazer':'desejo', 'Vestuário':'desejo', 'Educação':'investimento', 'Assinaturas':'desejo', 'Outros':'desejo' };
+let chartPie = null, chartBar = null, chartDaily = null;
+let expenseCalSelected = '';
+let selectedEmotion = '';
+function onTypeChange() {
+  const type = document.getElementById('gasto-type').value;
+  const cats = type === 'entrada' ? CATEGORIES_IN : CATEGORIES_OUT;
+  const sel = document.getElementById('gasto-category');
+  sel.innerHTML = cats.map(c => `<option>${c}</option>`).join('');
+}
+function onPaymentChange() {
+  const p = document.getElementById('gasto-payment').value;
+  document.getElementById('card-group').style.display = p === 'Crédito' ? 'block' : 'none';
+  if (p === 'Crédito') renderCardSelect();
+}
+function setupEmotionPicker() {
+  document.querySelectorAll('#panel-gastos .emo-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#panel-gastos .emo-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedEmotion = btn.dataset.emo;
+    });
+  });
+}
+function quickAdd(idx) {
+  const quicks = getStored(QUICK_KEY, DEFAULT_QUICK);
+  const q = quicks[idx];
+  if (!q) return;
+  // Read current amount from input (if exists), otherwise use stored
+  const input = document.querySelector(`.q-amount-input[data-idx="${idx}"]`);
+  const amount = input ? parseFloat(input.value) : q.amount;
+  if (!amount || amount <= 0) { alert('Defina um valor maior que zero.'); if (input) input.focus(); return; }
+  // Persist as new default for next time
+  quicks[idx] = Object.assign({}, q, { amount });
+  setStored(QUICK_KEY, quicks);
+  // auto-pick first card if credit
+  let cardId = '', closing = '';
+  if (q.payment === 'Crédito') {
+    const cards = getStored(CARDS_KEY, []);
+    if (cards[0]) { cardId = cards[0].id; closing = computeClosingDate(todayIso(), cards[0].closingDay); }
+  }
+  const entry = { id: uid(), date: todayIso(), type: 'saida', frequency: 'unico', desc: q.desc, amount, category: q.category, sub: q.sub || '', payment: q.payment, function: q.function || 'desejo', emotion: '', notes: '', cardId, closing };
+  const list = getStored(EXPENSES_KEY, []);
+  list.unshift(entry);
+  setStored(EXPENSES_KEY, list);
+  renderExpenses();
+  renderQuickButtons();
+  const card = document.querySelectorAll('#quick-buttons .quick-btn-card')[idx];
+  if (card) { card.style.transform = 'scale(1.05)'; card.style.borderColor = '#22c55e'; setTimeout(() => { card.style.transform = ''; card.style.borderColor = ''; }, 300); }
+}
+function repeatLast() {
+  const list = getStored(EXPENSES_KEY, []);
+  if (list.length === 0) { alert('Sem lançamentos anteriores para repetir.'); return; }
+  const last = list[0];
+  const entry = Object.assign({}, last, { id: uid(), date: todayIso() });
+  if (last.payment === 'Crédito' && last.cardId) {
+    const cards = getStored(CARDS_KEY, []);
+    const card = cards.find(c => c.id === last.cardId);
+    if (card) entry.closing = computeClosingDate(entry.date, card.closingDay);
+  }
+  list.unshift(entry);
+  setStored(EXPENSES_KEY, list);
+  renderExpenses();
+}
+function onCategoryChange() {
+  const cat = document.getElementById('gasto-category').value;
+  const auto = AUTO_FUNCTION[cat];
+  if (auto) document.getElementById('gasto-function').value = auto;
+  updateSubSuggestions(cat);
+}
+function updateSubSuggestions(cat) {
+  const list = getStored(EXPENSES_KEY, []);
+  const subs = new Set();
+  list.forEach(e => { if (e.category === cat && e.sub) subs.add(e.sub); });
+  // Add common defaults
+  const defaults = { 'Alimentação':['Café','Restaurante','Mercado','Padaria','Delivery'], 'Transporte':['App','Público','Combustível','Estacionamento'], 'Lazer':['Bar','Cinema','Viagem','Show','Streaming'], 'Vestuário':['Roupa','Calçado','Acessório'] };
+  (defaults[cat] || []).forEach(s => subs.add(s));
+  const dl = document.getElementById('sub-suggestions');
+  if (dl) dl.innerHTML = Array.from(subs).map(s => `<option value="${escapeHtml(s)}"></option>`).join('');
+}
+function toggleAdvanced() {
+  const sec = document.getElementById('advanced-section');
+  const btn = document.getElementById('advanced-toggle-btn');
+  if (sec.style.display === 'none') { sec.style.display = 'block'; btn.textContent = '− esconder opções avançadas'; }
+  else { sec.style.display = 'none'; btn.textContent = '+ mostrar mais opções'; }
+}
+function editQuickButtons() {
+  const list = getStored(QUICK_KEY, DEFAULT_QUICK);
+  const txt = prompt('Edite seus botões rápidos (um por linha):\nícone|descrição|valor|categoria|subcategoria|pagamento|função\n\nExemplo:\n☕|Café|10|Alimentação|Café|Pix|desejo\n🍽️|Restaurante|60|Alimentação|Restaurante|Crédito|desejo\n\nDeixe vazio para resetar ao padrão.', list.map(q => `${q.icon||''}|${q.desc}|${q.amount}|${q.category}|${q.sub||''}|${q.payment}|${q.function}`).join('\n'));
+  if (txt === null) return;
+  if (!txt.trim()) { setStored(QUICK_KEY, DEFAULT_QUICK); renderQuickButtons(); return; }
+  const parsed = txt.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const [icon, desc, amount, category, sub, payment, func] = l.split('|').map(s => (s||'').trim());
+    return { icon: icon || '·', desc: desc || '?', amount: parseFloat(amount) || 0, category: category || 'Outros', sub: sub || '', payment: payment || 'Pix', function: func || 'desejo' };
+  });
+  setStored(QUICK_KEY, parsed);
+  renderQuickButtons();
+}
+function renderQuickButtons() {
+  const list = getStored(QUICK_KEY, DEFAULT_QUICK);
+  const out = document.getElementById('quick-buttons');
+  const last = getStored(EXPENSES_KEY, [])[0];
+  const repeatBtn = last ? `<button class="repeat-last-btn" onclick="repeatLast()" title="Repete o último: ${escapeHtml(last.desc)}"><span style="font-size:18px;line-height:1;">↻</span><span style="font-weight:600;">Repetir último</span><span style="font-size:11px;color:var(--text-muted);">${escapeHtml(last.desc.slice(0,12))} · R$ ${last.amount}</span></button>` : '';
+  out.innerHTML = list.map((q, i) => `<div class="quick-btn-card"><span class="q-icon">${q.icon || '·'}</span><span class="q-desc">${escapeHtml(q.desc)}</span><input class="q-amount-input" type="number" step="0.01" min="0" value="${q.amount}" data-idx="${i}" placeholder="R$" onkeydown="if(event.key==='Enter')quickAdd(${i})" /><button class="q-go" onclick="quickAdd(${i})">+ adicionar</button></div>`).join('') + repeatBtn + `<button class="quick-btn-edit" onclick="editQuickButtons()"><span style="font-size:18px;line-height:1;">⚙️</span><span>personalizar</span></button>`;
+}
+function addExpense() {
+  const amount = parseFloat(document.getElementById('gasto-amount').value);
+  if (!amount || amount <= 0) { alert('Coloque um valor válido.'); return; }
+  const payment = document.getElementById('gasto-payment').value;
+  const date = document.getElementById('gasto-date').value || todayIso();
+  let cardId = '', closing = '';
+  if (payment === 'Crédito') {
+    cardId = document.getElementById('gasto-card').value;
+    const cards = getStored(CARDS_KEY, []);
+    const card = cards.find(c => c.id === cardId);
+    if (card) closing = computeClosingDate(date, card.closingDay);
+  }
+  const entry = { id: uid(), date, type: document.getElementById('gasto-type').value, frequency: document.getElementById('gasto-frequency').value, function: document.getElementById('gasto-function').value, desc: document.getElementById('gasto-desc').value.trim() || '(sem descrição)', amount, category: document.getElementById('gasto-category').value, sub: document.getElementById('gasto-sub').value.trim(), payment, cardId, closing, emotion: selectedEmotion, notes: document.getElementById('gasto-notes').value.trim() };
+  const list = getStored(EXPENSES_KEY, []);
+  list.unshift(entry);
+  setStored(EXPENSES_KEY, list);
+  ['gasto-desc','gasto-amount','gasto-sub','gasto-notes'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  selectedEmotion = '';
+  document.querySelectorAll('#panel-gastos .emo-btn').forEach(b => b.classList.remove('selected'));
+  const noneBtn = document.querySelector('#panel-gastos .emo-btn[data-emo=""]');
+  if (noneBtn) noneBtn.classList.add('selected');
+  renderExpenses();
+}
+function calcStreak() {
+  const list = getStored(EXPENSES_KEY, []);
+  const days = new Set(list.map(e => e.date));
+  let streak = 0;
+  const d = new Date();
+  while (true) {
+    const iso = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    if (days.has(iso)) { streak++; d.setDate(d.getDate() - 1); }
+    else break;
+  }
+  return streak;
+}
+function renderStreak() {
+  const list = getStored(EXPENSES_KEY, []);
+  const days = new Set(list.map(e => e.date));
+  document.getElementById('streak-num').textContent = calcStreak();
+  let dots = '';
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const iso = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    dots += `<div class="streak-dot ${days.has(iso)?'on':''} ${i===0?'today':''}" title="${fmtDate(iso)}"></div>`;
+  }
+  document.getElementById('streak-dots').innerHTML = dots;
+}
+function renderBudget() {
+  const budget = parseFloat(getStored(BUDGET_KEY, '')) || 0;
+  const list = getStored(EXPENSES_KEY, []);
+  const month = todayIso().slice(0,7);
+  const totalOut = list.filter(e => e.date && e.date.startsWith(month) && e.type !== 'entrada').reduce((s,e) => s + Number(e.amount), 0);
+  const input = document.getElementById('budget-input');
+  if (budget && document.activeElement !== input) input.value = budget;
+  input.onchange = e => { setStored(BUDGET_KEY, e.target.value); renderBudget(); };
+  const fill = document.getElementById('budget-fill');
+  if (!budget) { document.getElementById('budget-status').textContent = 'Defina sua meta abaixo'; fill.style.width = '0%'; return; }
+  const pct = Math.min(100, Math.round((totalOut / budget) * 100));
+  fill.style.width = pct + '%';
+  let color = '#22c55e';
+  if (pct >= 60) color = '#84cc16';
+  if (pct >= 80) color = '#fbbf24';
+  if (pct >= 100) color = '#f97316';
+  fill.style.background = color;
+  document.getElementById('budget-status').innerHTML = `${fmtMoney(totalOut)} de ${fmtMoney(budget)} · <strong style="color:${color}">${pct}%</strong>`;
+}
+function render503020(filtered) {
+  const saidas = filtered.filter(e => e.type === 'saida');
+  const total = saidas.reduce((s,e) => s + Number(e.amount), 0);
+  const buckets = { necessidade: 0, desejo: 0, investimento: 0 };
+  saidas.forEach(e => { const k = e.function || 'desejo'; buckets[k] = (buckets[k] || 0) + Number(e.amount); });
+  const targets = { necessidade: 50, desejo: 30, investimento: 20 };
+  const meta = { necessidade: 'Necessidades', desejo: 'Desejos', investimento: 'Poupança' };
+  const icon = { necessidade: '🏠', desejo: '🎉', investimento: '💎' };
+  const colors = { necessidade: '#60a5fa', desejo: '#ec4899', investimento: '#22c55e' };
+  document.getElementById('rule-cards').innerHTML = Object.keys(targets).map(k => {
+    const pct = total > 0 ? Math.round((buckets[k]/total)*100) : 0;
+    const onTarget = Math.abs(pct - targets[k]) <= 5;
+    return `<div class="rule-card ${onTarget?'on-target':'off-target'}"><div class="rule-card-title">${icon[k]} ${meta[k]}</div><div class="rule-card-pct">${pct}% <span style="font-size:11px;color:var(--text-muted);font-weight:400;">/ meta ${targets[k]}%</span></div><div class="rule-card-meta">${fmtMoney(buckets[k])}</div><div class="rule-bar"><div class="rule-bar-fill" style="width:${pct}%;background:${colors[k]}"></div></div></div>`;
+  }).join('');
+}
+function renderPatternInsights(filtered) {
+  const out = document.getElementById('pattern-insights');
+  const withEmotion = filtered.filter(e => e.emotion && e.type === 'saida');
+  if (withEmotion.length < 5) { out.innerHTML = ''; return; }
+  const regretBy = {};
+  withEmotion.filter(e => e.emotion === 'arrependimento' || e.emotion === 'impulso').forEach(e => { regretBy[e.category] = (regretBy[e.category] || 0) + 1; });
+  const topRegret = Object.entries(regretBy).sort((a,b)=>b[1]-a[1])[0];
+  if (!topRegret) { out.innerHTML = ''; return; }
+  const totalInCat = filtered.filter(e => e.category === topRegret[0] && e.type === 'saida').length;
+  const pct = Math.round((topRegret[1] / totalInCat) * 100);
+  out.innerHTML = `<div class="pattern-insight">💡 ${pct}% dos seus lançamentos em <strong>${escapeHtml(topRegret[0])}</strong> vieram com sensação de arrependimento ou impulso. Vale uma pausa antes da próxima.</div>`;
+}
+function isSaturday() { return new Date().getDay() === 6; }
+function renderSaturdayReview() {
+  const wrap = document.getElementById('saturday-review-wrap');
+  if (!isSaturday()) { wrap.innerHTML = ''; return; }
+  const list = getStored(EXPENSES_KEY, []);
+  const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 6); cutoff.setHours(0,0,0,0);
+  const recent = list.filter(e => new Date(e.date) >= cutoff);
+  const totalOut = recent.filter(e => e.type !== 'entrada').reduce((s,e)=>s+Number(e.amount), 0);
+  const totalIn = recent.filter(e => e.type === 'entrada').reduce((s,e)=>s+Number(e.amount), 0);
+  const byCat = {};
+  recent.filter(e => e.type !== 'entrada').forEach(e => { byCat[e.category] = (byCat[e.category]||0) + Number(e.amount); });
+  const top3 = Object.entries(byCat).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  wrap.innerHTML = `<div class="saturday-review"><h3>📋 Revisão da semana</h3><div class="sat-sub">Hoje é seu bloco de revisão de finanças (14h-15h, conforme sua rotina). Resumo da semana abaixo.</div><div class="sat-grid"><div class="sat-item"><div class="sat-item-title">Saldo semana</div><div class="sat-item-value" style="color:${(totalIn-totalOut)>=0?'#22c55e':'#f87171'};">${fmtMoney(totalIn - totalOut)}</div></div><div class="sat-item"><div class="sat-item-title">Saídas (7d)</div><div class="sat-item-value">${fmtMoney(totalOut)}</div></div><div class="sat-item"><div class="sat-item-title">Lançamentos</div><div class="sat-item-value">${recent.length}</div></div>${top3.map(([cat, val]) => `<div class="sat-item"><div class="sat-item-title">${escapeHtml(cat)}</div><div class="sat-item-value">${fmtMoney(val)}</div></div>`).join('')}</div></div>`;
+}
+function getMonthOptions(list) {
+  const months = new Set();
+  list.forEach(e => { if (e.date) months.add(e.date.slice(0,7)); });
+  months.add(todayIso().slice(0,7));
+  return Array.from(months).sort().reverse();
+}
+function renderExpenses() {
+  const list = getStored(EXPENSES_KEY, []);
+  const filterEl = document.getElementById('gasto-month-filter');
+  const currentValue = filterEl.value;
+  const months = getMonthOptions(list);
+  const monthNames = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  filterEl.innerHTML = '<option value="all">Todos os meses</option>' + months.map(m => { const [y, mo] = m.split('-'); return `<option value="${m}">${monthNames[parseInt(mo)-1]} ${y}</option>`; }).join('');
+  if (currentValue && [...filterEl.options].some(o => o.value === currentValue)) { filterEl.value = currentValue; } else { filterEl.value = todayIso().slice(0,7); }
+  filterEl.onchange = renderExpenses;
+  const selectedMonth = filterEl.value;
+  const filtered = selectedMonth === 'all' ? list : list.filter(e => e.date && e.date.startsWith(selectedMonth));
+  filtered.sort((a,b) => (b.date || '').localeCompare(a.date || ''));
+  filtered.forEach(e => {
+    if (!e.type) e.type = 'saida';
+    if (!e.function) e.function = 'desejo';
+    // Migrate legacy recurrence (variavel/fixo) to frequency
+    if (!e.frequency) e.frequency = (e.recurrence === 'fixo') ? 'mensal' : 'unico';
+  });
+  const entradas = filtered.filter(e => e.type === 'entrada');
+  const saidas = filtered.filter(e => e.type === 'saida');
+  const totalIn = entradas.reduce((s,e) => s + Number(e.amount), 0);
+  const totalOut = saidas.reduce((s,e) => s + Number(e.amount), 0);
+  const saldo = totalIn - totalOut;
+  const fixos = filtered.filter(e => e.frequency && e.frequency !== 'unico').length;
+  const saldoColor = saldo >= 0 ? '#22c55e' : '#f87171';
+  document.getElementById('gasto-stats').innerHTML = `<div class="stat-pill"><strong style="color:#22c55e;">${fmtMoney(totalIn)}</strong>entradas (${entradas.length})</div><div class="stat-pill"><strong style="color:#f87171;">${fmtMoney(totalOut)}</strong>saídas (${saidas.length})</div><div class="stat-pill"><strong style="color:${saldoColor};">${fmtMoney(saldo)}</strong>saldo</div><div class="stat-pill"><strong>${fixos}</strong>recorrentes</div>`;
+  render503020(filtered);
+  renderPatternInsights(filtered);
+  renderStreak();
+  renderBudget();
+  renderSaturdayReview();
+  renderDailyChart(filtered);
+  renderExpenseCalendar(filtered);
+  // Apply list filters (período / categoria / tipo / busca / clique no calendário)
+  syncListFiltersFromUI();
+  refreshCategoryFilterOptions(list);
+  const dayFilteredList = applyListFilters(list, selectedMonth);
+  const lfCount = document.getElementById('lf-count');
+  if (lfCount) lfCount.textContent = `${dayFilteredList.length} de ${list.length} lançamento${list.length === 1 ? '' : 's'} · clique no ✏️ para editar`;
+  const byCat = {};
+  saidas.forEach(e => { byCat[e.category] = (byCat[e.category] || 0) + Number(e.amount); });
+  const labels = Object.keys(byCat);
+  const data = labels.map(l => byCat[l]);
+  const colors = labels.map(l => CATEGORY_COLORS[l] || '#6b7280');
+  if (chartPie) { chartPie.destroy(); chartPie = null; }
+  if (chartBar) { chartBar.destroy(); chartBar = null; }
+  if (labels.length > 0 && window.Chart) {
+    const pieCtx = document.getElementById('chart-pie').getContext('2d');
+    chartPie = new Chart(pieCtx, { type: 'doughnut', data: { labels, datasets: [{ data, backgroundColor: colors, borderColor: '#000', borderWidth: 2 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { boxWidth: 12, padding: 8, font: { size: 11 } } }, tooltip: { callbacks: { label: ctx => `${ctx.label}: ${fmtMoney(ctx.parsed)}` } } } } });
+    const barCtx = document.getElementById('chart-bar').getContext('2d');
+    const sorted = [...labels].sort((a,b) => byCat[b] - byCat[a]);
+    chartBar = new Chart(barCtx, { type: 'bar', data: { labels: sorted, datasets: [{ data: sorted.map(l => byCat[l]), backgroundColor: sorted.map(l => CATEGORY_COLORS[l] || '#6b7280'), borderRadius: 6 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmtMoney(ctx.parsed.y) } } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 10 } } }, y: { grid: { color: '#1f1f1f' }, ticks: { callback: v => 'R$ ' + v } } } } });
+  }
+  const emoIcon = { valeu: '😊', neutro: '😐', arrependimento: '😟', impulso: '🤔' };
+  const emoWord = { valeu: 'Valeu', neutro: 'Indiferente', arrependimento: 'Arrependimento', impulso: 'Impulso' };
+  const funcLabel = { necessidade: '🏠 Necessidade', desejo: '🎉 Desejo', investimento: '💎 Poupança' };
+  const out = document.getElementById('gasto-list');
+  const headerNote = expenseCalSelected ? `<div style="background:#1e1b4b;padding:8px 12px;border-radius:6px;margin-bottom:10px;font-size:12px;color:#c4b5fd;display:flex;justify-content:space-between;align-items:center;">📅 Filtrando por ${fmtDate(expenseCalSelected)} <button onclick="selectExpenseDay('${expenseCalSelected}')" style="background:none;border:1px solid #a78bfa;color:#c4b5fd;padding:2px 8px;border-radius:4px;cursor:pointer;font-size:11px;">limpar filtro</button></div>` : '';
+  if (dayFilteredList.length === 0) { out.innerHTML = headerNote + '<div class="empty-state">' + (expenseCalSelected ? 'Sem lançamentos nesse dia.' : 'Sem lançamentos para este período. Use os botões rápidos acima!') + '</div>'; return; }
+  out.innerHTML = headerNote + dayFilteredList.map(e => {
+    const isIn = e.type === 'entrada';
+    const color = isIn ? '#22c55e' : '#f87171';
+    const sign = isIn ? '+ ' : '- ';
+    const icon = isIn ? '💰' : '💸';
+    const fq = e.frequency || 'unico';
+    const fc = FREQ_COLORS[fq] || FREQ_COLORS.unico;
+    const recBadge = `<span class="category-badge" style="background:${fc.bg};color:${fc.c};">${FREQ_LABELS[fq] || fq}</span>`;
+    const funcBadge = `<span class="category-badge" style="background:#1e1b4b;color:#c4b5fd;">${funcLabel[e.function] || ''}</span>`;
+    let payBadge = '';
+    if (e.payment === 'Crédito') {
+      const cards = getStored(CARDS_KEY, []);
+      const card = cards.find(c => c.id === e.cardId);
+      const cardName = card ? card.name : 'Crédito';
+      const closing = e.closing || '';
+      payBadge = closing && closing >= todayIso()
+        ? `<span class="category-badge credit-pending-badge">💳 ${escapeHtml(cardName)} · a sair em ${fmtDate(closing)}</span>`
+        : `<span class="category-badge credit-realized-badge">💳 ${escapeHtml(cardName)}</span>`;
+    } else if (!isIn) {
+      payBadge = `<span class="category-badge credit-realized-badge">💵 ${escapeHtml(e.payment || '')}</span>`;
+    }
+    const emoBadge = e.emotion ? `<span class="category-badge" style="background:#1f2937;color:#fbbf24;">${emoIcon[e.emotion] || ''} ${emoWord[e.emotion] || e.emotion}</span>` : '';
+    const catColor = CATEGORY_COLORS[e.category] || '#6b7280';
+    const subStr = e.sub ? ' · ' + escapeHtml(e.sub) : '';
+    return `<div class="log-entry" style="border-left: 3px solid ${color};"><div class="log-entry-header"><div><div class="log-date">📅 ${fmtDate(e.date)}</div><div class="log-title">${icon} ${escapeHtml(e.desc)}</div></div><div style="text-align:right;"><div style="font-size:16px;font-weight:700;color:${color};font-variant-numeric:tabular-nums;">${sign}${fmtMoney(e.amount)}</div><div style="display:flex;gap:4px;justify-content:flex-end;margin-top:4px;"><button class="icon-btn edit" onclick="openEditExpense('${e.id}')" title="Editar">✏️</button><button class="icon-btn danger" onclick="deleteEntry('${EXPENSES_KEY}','${e.id}', renderExpenses)" title="Excluir">🗑️</button></div></div></div><div class="log-meta"><span class="category-badge" style="background:${catColor}22;color:${catColor};">${escapeHtml(e.category)}${subStr}</span>${!isIn ? funcBadge : ''}${recBadge}${payBadge}${emoBadge}</div>${e.notes ? `<div class="log-notes">${escapeHtml(e.notes)}</div>` : ''}</div>`;
+  }).join('');
+}
+function renderDailyChart(filtered) {
+  const monthFilter = document.getElementById('gasto-month-filter').value;
+  const canvas = document.getElementById('chart-daily');
+  if (chartDaily) { chartDaily.destroy(); chartDaily = null; }
+  if (!window.Chart) return;
+  let labels = [], entradas = [], saidas = [];
+  if (monthFilter === 'all') {
+    // aggregate by YYYY-MM
+    const byMonth = {};
+    filtered.forEach(e => {
+      const m = (e.date || '').slice(0,7); if (!m) return;
+      if (!byMonth[m]) byMonth[m] = { in: 0, out: 0 };
+      if (e.type === 'entrada') byMonth[m].in += Number(e.amount);
+      else byMonth[m].out += Number(e.amount);
+    });
+    const months = Object.keys(byMonth).sort();
+    labels = months.map(m => { const [y, mo] = m.split('-'); return `${mo}/${y.slice(2)}`; });
+    entradas = months.map(m => byMonth[m].in);
+    saidas = months.map(m => byMonth[m].out);
+  } else {
+    const [year, month] = monthFilter.split('-').map(Number);
+    const daysInMonth = new Date(year, month, 0).getDate();
+    for (let d = 1; d <= daysInMonth; d++) {
+      const iso = `${year}-${String(month).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const dayEntries = filtered.filter(e => e.date === iso);
+      labels.push(String(d));
+      entradas.push(dayEntries.filter(e => e.type === 'entrada').reduce((s,e)=>s+Number(e.amount), 0));
+      saidas.push(dayEntries.filter(e => e.type !== 'entrada').reduce((s,e)=>s+Number(e.amount), 0));
+    }
+  }
+  chartDaily = new Chart(canvas.getContext('2d'), {
+    type: 'bar',
+    data: { labels, datasets: [
+      { label: 'Entradas', data: entradas, backgroundColor: '#22c55e', borderRadius: 4 },
+      { label: 'Saídas', data: saidas, backgroundColor: '#f87171', borderRadius: 4 }
+    ]},
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top', labels: { boxWidth: 12, padding: 8, font: { size: 11 } } }, tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmtMoney(ctx.parsed.y)}` } } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 10 } } }, y: { grid: { color: '#1f1f1f' }, ticks: { callback: v => 'R$ ' + v, font: { size: 10 } } } } }
+  });
+}
+function renderExpenseCalendar(filtered) {
+  const monthFilter = document.getElementById('gasto-month-filter').value;
+  const grid = document.getElementById('expense-calendar');
+  if (!grid) return;
+  if (monthFilter === 'all') { grid.innerHTML = '<div style="grid-column:1/-1;color:var(--text-muted);text-align:center;padding:20px;">Selecione um mês específico para ver o calendário.</div>'; return; }
+  const [year, month] = monthFilter.split('-').map(Number);
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const firstWeekday = new Date(year, month - 1, 1).getDay();
+  const today = todayIso();
+  // group entries by date
+  const byDate = {};
+  filtered.forEach(e => {
+    if (!byDate[e.date]) byDate[e.date] = { in: 0, out: 0, count: 0 };
+    if (e.type === 'entrada') byDate[e.date].in += Number(e.amount);
+    else byDate[e.date].out += Number(e.amount);
+    byDate[e.date].count++;
+  });
+  const maxOut = Math.max(...Object.values(byDate).map(d => d.out), 1);
+  let html = '<div class="exp-cal-head">Dom</div><div class="exp-cal-head">Seg</div><div class="exp-cal-head">Ter</div><div class="exp-cal-head">Qua</div><div class="exp-cal-head">Qui</div><div class="exp-cal-head">Sex</div><div class="exp-cal-head">Sáb</div>';
+  for (let i = 0; i < firstWeekday; i++) html += '<div class="exp-cal-cell empty"></div>';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = `${year}-${String(month).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const data = byDate[iso] || { in: 0, out: 0, count: 0 };
+    const intensity = data.out > 0 ? Math.min(0.55, 0.08 + (data.out / maxOut) * 0.5) : 0;
+    const bgColor = intensity > 0 ? `rgba(239, 68, 68, ${intensity})` : '';
+    const isToday = iso === today ? 'today' : '';
+    const isSelected = iso === expenseCalSelected ? 'selected' : '';
+    const outStr = data.out > 0 ? `<div class="exp-cal-value">- ${data.out.toFixed(0)}</div>` : '<div class="exp-cal-value" style="color:transparent;">·</div>';
+    const inStr = data.in > 0 ? `<div class="exp-cal-in">+ ${data.in.toFixed(0)}</div>` : '';
+    html += `<div class="exp-cal-cell ${isToday} ${isSelected}" style="${bgColor ? 'background:'+bgColor+';' : ''}" onclick="selectExpenseDay('${iso}')" title="${data.count} lançamento(s)"><div class="exp-cal-day">${d}</div>${inStr}${outStr}</div>`;
+  }
+  grid.innerHTML = html;
+}
+function selectExpenseDay(iso) {
+  expenseCalSelected = expenseCalSelected === iso ? '' : iso;
+  renderExpenses();
+}
+function exportData() {
+  const data = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && key.startsWith('cronograma_')) {
+      try { data[key] = JSON.parse(localStorage.getItem(key)); }
+      catch (e) { data[key] = localStorage.getItem(key); }
+    }
+  }
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `cronograma-backup-${todayIso()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+function importData(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      const keys = Object.keys(data).filter(k => k.startsWith('cronograma_'));
+      if (keys.length === 0) { alert('Nenhuma chave válida encontrada no arquivo.'); return; }
+      if (!confirm(`Restaurar ${keys.length} chaves? Os dados atuais serão sobrescritos.`)) return;
+      keys.forEach(k => localStorage.setItem(k, JSON.stringify(data[k])));
+      alert('Backup restaurado! Recarregando…');
+      location.reload();
+    } catch (err) { alert('Arquivo inválido: ' + err.message); }
+  };
+  reader.readAsText(file);
+}
+function seedCardsIfEmpty() {
+  if (getStored(CARDS_KEY, null) === null) {
+    setStored(CARDS_KEY, [{ id: uid(), name: 'Nubank · final 6290', closingDay: 4 }]);
+  }
+}
+function seedIfEmpty() {
+  if (getStored(VIDEOS_KEY, null) === null) {
+    setStored(VIDEOS_KEY, [{ id: uid(), date: todayIso(), title: 'Game Theory #23: The WWIII Chessboard', channel: 'Predictive History', url: 'https://www.youtube.com/watch?v=6aNh6sBpqvQ&t=346s', status: 'assistindo', notes: 'Aula do Professor Jiang em Pequim (7 maio 2026) sobre a estratégia dos 4 grandes players da WWIII. Referências: Paradise Lost (Milton) e Anna Karenina (Tolstói). Duração: 1h00.' }]);
+  }
+}
+function repeatLastMuay() {
+  const list = getStored(MUAY_KEY, []);
+  if (list.length === 0) {
+    const entry = { id: uid(), date: todayIso(), time: '19:00', duration: '90', intensity: 'Moderada', focus: 'Treino padrão', notes: '', went: 'sim' };
+    list.unshift(entry); setStored(MUAY_KEY, list); renderMuay();
+    return;
+  }
+  const last = list[0];
+  const entry = Object.assign({}, last, { id: uid(), date: todayIso() });
+  list.unshift(entry); setStored(MUAY_KEY, list); renderMuay();
+}
+function repeatLastAca() {
+  const list = getStored(ACA_KEY, []);
+  if (list.length === 0) {
+    const entry = { id: uid(), date: todayIso(), time: '06:30', duration: '75', muscle: 'Full body', went: 'sim', notes: '' };
+    list.unshift(entry); setStored(ACA_KEY, list); renderAca();
+    return;
+  }
+  const last = list[0];
+  const entry = Object.assign({}, last, { id: uid(), date: todayIso() });
+  list.unshift(entry); setStored(ACA_KEY, list); renderAca();
+}
+function injectTrainingQuickButtons() {
+  const muayStats = document.getElementById('muay-stats');
+  if (muayStats && !document.getElementById('muay-repeat-btn')) {
+    const btn = document.createElement('button');
+    btn.id = 'muay-repeat-btn';
+    btn.innerHTML = '<span style="font-size:16px;">↻</span> Repetir último treino';
+    btn.className = 'btn btn-primary';
+    btn.style.cssText = 'margin-bottom:14px;display:flex;align-items:center;gap:8px;';
+    btn.onclick = repeatLastMuay;
+    muayStats.parentElement.insertBefore(btn, muayStats);
+  }
+  const acaStats = document.getElementById('aca-stats');
+  if (acaStats && !document.getElementById('aca-repeat-btn')) {
+    const btn = document.createElement('button');
+    btn.id = 'aca-repeat-btn';
+    btn.innerHTML = '<span style="font-size:16px;">↻</span> Repetir último treino';
+    btn.className = 'btn btn-primary';
+    btn.style.cssText = 'margin-bottom:14px;display:flex;align-items:center;gap:8px;';
+    btn.onclick = repeatLastAca;
+    acaStats.parentElement.insertBefore(btn, acaStats);
+  }
+}
+const DAY_NAMES = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+function parseBlockTime(timeStr) {
+  const parts = timeStr.split('-');
+  const toMin = s => { const [h, m] = s.trim().split(':').map(Number); return h * 60 + (m || 0); };
+  const start = toMin(parts[0]);
+  const end = parts[1] ? toMin(parts[1]) : start + 1;
+  return { start, end };
+}
+function getNowBlock() {
+  const now = new Date();
+  const dayName = DAY_NAMES[now.getDay()];
+  const day = routine[dayName];
+  if (!day) return null;
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  let current = null, next = null;
+  for (let i = 0; i < day.blocks.length; i++) {
+    const b = day.blocks[i];
+    const { start, end } = parseBlockTime(b.time);
+    if (nowMin >= start && nowMin < end) { current = b; if (i+1 < day.blocks.length) next = day.blocks[i+1]; break; }
+    if (nowMin < start) { next = b; break; }
+  }
+  return { dayName, current, next };
+}
+function renderNowBanner() {
+  let banner = document.getElementById('now-banner');
+  if (!banner) {
+    banner = document.createElement('div');
+    banner.id = 'now-banner';
+    banner.style.cssText = 'background:linear-gradient(135deg,#0c1f3a,#1e1b4b);border:1px solid var(--accent);border-radius:12px;padding:14px 18px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;';
+    const tabsEl = document.querySelector('.tabs');
+    tabsEl.parentElement.insertBefore(banner, tabsEl);
+  }
+  const info = getNowBlock();
+  if (!info) { banner.style.display = 'none'; return; }
+  const time = new Date();
+  const hhmm = `${String(time.getHours()).padStart(2,'0')}:${String(time.getMinutes()).padStart(2,'0')}`;
+  const curr = info.current ? `▶️ <strong style="color:var(--accent);">${info.current.label}</strong>` : `💤 <em style="color:var(--text-muted);">Sem bloco agora</em>`;
+  const nxt = info.next ? `<span style="color:var(--text-muted);font-size:12px;">depois: ${info.next.time} · ${info.next.label}</span>` : '';
+  banner.innerHTML = `<div><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">${info.dayName} · ${hhmm}</div><div style="font-size:15px;">${curr}</div></div><div style="text-align:right;">${nxt}</div>`;
+}
+// ============ List filters + Edit modal (Gastos) ============
+let listFilters = { period: 'mes', category: '', type: '', search: '', dateFrom: '', dateTo: '' };
+function onLfPeriodChange() {
+  const p = document.getElementById('lf-period').value;
+  listFilters.period = p;
+  const showCustom = (p === 'custom') ? '' : 'none';
+  document.getElementById('lf-custom-group').style.display = showCustom;
+  document.getElementById('lf-custom-group-to').style.display = showCustom;
+  renderExpenses();
+}
+function clearListFilters() {
+  listFilters = { period: 'mes', category: '', type: '', search: '', dateFrom: '', dateTo: '' };
+  document.getElementById('lf-period').value = 'mes';
+  document.getElementById('lf-category').value = '';
+  document.getElementById('lf-type').value = '';
+  document.getElementById('lf-search').value = '';
+  document.getElementById('lf-date-from').value = '';
+  document.getElementById('lf-date-to').value = '';
+  document.getElementById('lf-custom-group').style.display = 'none';
+  document.getElementById('lf-custom-group-to').style.display = 'none';
+  expenseCalSelected = '';
+  renderExpenses();
+}
+function getPeriodRange(period, monthRef) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  if (period === 'hoje') { const t = iso(today); return { start: t, end: t }; }
+  if (period === 'semana') { const s = new Date(today); s.setDate(s.getDate() - 6); return { start: iso(s), end: iso(today) }; }
+  if (period === 'ano') { const y = today.getFullYear(); return { start: `${y}-01-01`, end: `${y}-12-31` }; }
+  if (period === 'mes') {
+    if (monthRef && monthRef !== 'all') {
+      const [y, m] = monthRef.split('-').map(Number);
+      const last = new Date(y, m, 0).getDate();
+      return { start: `${monthRef}-01`, end: `${monthRef}-${String(last).padStart(2,'0')}` };
+    }
+    return null;
+  }
+  if (period === 'custom') {
+    const f = document.getElementById('lf-date-from').value;
+    const t = document.getElementById('lf-date-to').value;
+    if (!f && !t) return null;
+    return { start: f || '0000-01-01', end: t || '9999-12-31' };
+  }
+  return null;
+}
+function applyListFilters(list, monthRef) {
+  let out = list.slice();
+  const range = getPeriodRange(listFilters.period, monthRef);
+  if (range) out = out.filter(e => e.date && e.date >= range.start && e.date <= range.end);
+  if (listFilters.category) out = out.filter(e => e.category === listFilters.category);
+  if (listFilters.type) out = out.filter(e => (e.type || 'saida') === listFilters.type);
+  if (listFilters.search) {
+    const q = listFilters.search.toLowerCase();
+    out = out.filter(e => (e.desc || '').toLowerCase().includes(q) || (e.notes || '').toLowerCase().includes(q) || (e.sub || '').toLowerCase().includes(q));
+  }
+  if (expenseCalSelected) out = out.filter(e => e.date === expenseCalSelected);
+  return out;
+}
+function refreshCategoryFilterOptions(list) {
+  const sel = document.getElementById('lf-category');
+  if (!sel) return;
+  const current = listFilters.category;
+  const cats = Array.from(new Set(list.map(e => e.category).filter(Boolean))).sort();
+  sel.innerHTML = '<option value="">Todas</option>' + cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+  if (current && cats.includes(current)) sel.value = current;
+}
+function syncListFiltersFromUI() {
+  const cat = document.getElementById('lf-category'); if (cat) listFilters.category = cat.value;
+  const tp = document.getElementById('lf-type'); if (tp) listFilters.type = tp.value;
+  const sc = document.getElementById('lf-search'); if (sc) listFilters.search = sc.value.trim();
+  const df = document.getElementById('lf-date-from'); if (df) listFilters.dateFrom = df.value;
+  const dt = document.getElementById('lf-date-to'); if (dt) listFilters.dateTo = dt.value;
+}
+let editingExpenseId = null;
+function openEditExpense(id) {
+  const list = getStored(EXPENSES_KEY, []);
+  const e = list.find(x => x.id === id);
+  if (!e) return;
+  editingExpenseId = id;
+  document.getElementById('edit-type').value = e.type || 'saida';
+  document.getElementById('edit-amount').value = e.amount;
+  document.getElementById('edit-desc').value = e.desc || '';
+  populateCategorySelect('edit-category', e.type || 'saida');
+  document.getElementById('edit-category').value = e.category || '';
+  document.getElementById('edit-sub').value = e.sub || '';
+  document.getElementById('edit-payment').value = e.payment || 'Pix';
+  document.getElementById('edit-frequency').value = e.frequency || 'unico';
+  document.getElementById('edit-function').value = e.function || 'desejo';
+  document.getElementById('edit-date').value = e.date || todayIso();
+  document.getElementById('edit-emotion').value = e.emotion || '';
+  document.getElementById('edit-notes').value = e.notes || '';
+  editOnPaymentChange();
+  if ((e.payment || '') === 'Crédito') {
+    populateEditCardSelect();
+    document.getElementById('edit-card').value = e.cardId || '';
+  }
+  document.getElementById('edit-expense-modal').classList.add('show');
+}
+function closeEditExpense() {
+  editingExpenseId = null;
+  document.getElementById('edit-expense-modal').classList.remove('show');
+}
+function editOnTypeChange() {
+  const t = document.getElementById('edit-type').value;
+  populateCategorySelect('edit-category', t);
+}
+function editOnCategoryChange() {
+  const cat = document.getElementById('edit-category').value;
+  const auto = AUTO_FUNCTION[cat];
+  if (auto) document.getElementById('edit-function').value = auto;
+}
+function editOnPaymentChange() {
+  const pay = document.getElementById('edit-payment').value;
+  const group = document.getElementById('edit-card-group');
+  if (pay === 'Crédito') { group.style.display = ''; populateEditCardSelect(); }
+  else { group.style.display = 'none'; }
+}
+function populateCategorySelect(selectId, type) {
+  const cats = type === 'entrada' ? CATEGORIES_IN : CATEGORIES_OUT;
+  document.getElementById(selectId).innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+}
+function populateEditCardSelect() {
+  const cards = getStored(CARDS_KEY, []);
+  const sel = document.getElementById('edit-card');
+  sel.innerHTML = cards.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+}
+function saveEditExpense() {
+  if (!editingExpenseId) return;
+  const list = getStored(EXPENSES_KEY, []);
+  const idx = list.findIndex(x => x.id === editingExpenseId);
+  if (idx === -1) return;
+  const e = list[idx];
+  const payment = document.getElementById('edit-payment').value;
+  const date = document.getElementById('edit-date').value || todayIso();
+  let cardId = '', closing = '';
+  if (payment === 'Crédito') {
+    cardId = document.getElementById('edit-card').value;
+    const cards = getStored(CARDS_KEY, []);
+    const card = cards.find(c => c.id === cardId);
+    if (card) closing = computeClosingDate(date, card.closingDay);
+  }
+  list[idx] = Object.assign({}, e, {
+    type: document.getElementById('edit-type').value,
+    amount: parseFloat(document.getElementById('edit-amount').value) || 0,
+    desc: document.getElementById('edit-desc').value.trim() || '(sem descrição)',
+    category: document.getElementById('edit-category').value,
+    sub: document.getElementById('edit-sub').value.trim(),
+    payment, cardId, closing, date,
+    frequency: document.getElementById('edit-frequency').value,
+    function: document.getElementById('edit-function').value,
+    emotion: document.getElementById('edit-emotion').value,
+    notes: document.getElementById('edit-notes').value.trim()
+  });
+  setStored(EXPENSES_KEY, list);
+  closeEditExpense();
+  renderExpenses();
+}
+function deleteEditExpense() {
+  if (!editingExpenseId) return;
+  if (!confirm('Excluir este lançamento? Essa ação não pode ser desfeita.')) return;
+  const list = getStored(EXPENSES_KEY, []).filter(x => x.id !== editingExpenseId);
+  setStored(EXPENSES_KEY, list);
+  closeEditExpense();
+  renderExpenses();
+}
+document.addEventListener('click', e => {
+  if (e.target && e.target.id === 'edit-expense-modal') closeEditExpense();
+  if (e.target && e.target.id === 'ttree-modal') ttreeCloseModal();
+});
+// ============ Task Tree (aba Tarefas) ============
+const TTREE_KEY = 'cronograma_task_tree';
+let ttreeYear = (new Date()).getFullYear();
+let ttreeMonth = (new Date()).getMonth();
+let ttreeOpenKey = null;
+const TTREE_MONTH_NAMES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+function ttreeGetAll() { return getStored(TTREE_KEY, {}); }
+function ttreeSetAll(data) { setStored(TTREE_KEY, data); }
+function ttreeStats(tasks) {
+  let total = 0, done = 0;
+  const walk = arr => arr.forEach(t => {
+    total++;
+    if (t.done) done++;
+    if (t.children && t.children.length) walk(t.children);
+  });
+  walk(tasks || []);
+  return { total, done };
+}
+function ttreeNavMonth(dir) {
+  if (dir === 0) { const n = new Date(); ttreeYear = n.getFullYear(); ttreeMonth = n.getMonth(); }
+  else { ttreeMonth += dir; if (ttreeMonth < 0) { ttreeMonth = 11; ttreeYear--; } if (ttreeMonth > 11) { ttreeMonth = 0; ttreeYear++; } }
+  ttreeRenderCalendar();
+}
+function ttreeRenderCalendar() {
+  const title = document.getElementById('ttree-cal-title');
+  if (title) title.textContent = `${TTREE_MONTH_NAMES[ttreeMonth]} ${ttreeYear}`;
+  const grid = document.getElementById('ttree-calendar-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].forEach(d => { const h = document.createElement('div'); h.className = 'cal-head'; h.textContent = d; grid.appendChild(h); });
+  const firstDay = new Date(ttreeYear, ttreeMonth, 1).getDay();
+  const daysInMonth = new Date(ttreeYear, ttreeMonth + 1, 0).getDate();
+  for (let i = 0; i < firstDay; i++) { const c = document.createElement('div'); c.className = 'cal-cell empty'; grid.appendChild(c); }
+  const all = ttreeGetAll();
+  const today = todayIso();
+  for (let day = 1; day <= daysInMonth; day++) {
+    const iso = `${ttreeYear}-${String(ttreeMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell';
+    if (iso === today) cell.classList.add('today');
+    const tasks = all[iso] || [];
+    const { total, done } = ttreeStats(tasks);
+    const pending = total - done;
+    let badge = '';
+    if (total > 0) {
+      const bg = pending > 0 ? '#3b82f6' : '#22c55e';
+      badge = `<div class="cal-task-badge" style="background:${bg};">${done}/${total}</div>`;
+    }
+    const preview = tasks.slice(0, 3).map(t => `<div class="cal-event custom ${t.done?'done':''}">${escapeHtml(t.text)}</div>`).join('');
+    cell.innerHTML = `<div class="cal-day-num">${day}</div>${badge}<div class="cal-events">${preview}</div>`;
+    cell.addEventListener('click', () => ttreeOpenModal(iso, day));
+    grid.appendChild(cell);
+  }
+}
+function ttreeOpenModal(iso, day) {
+  ttreeOpenKey = iso;
+  document.getElementById('ttree-modal-title').textContent = `${day} de ${TTREE_MONTH_NAMES[ttreeMonth]} · Tarefas`;
+  ttreeRenderList();
+  document.getElementById('ttree-modal').classList.add('show');
+  setTimeout(() => { const inp = document.getElementById('ttree-new-input'); if (inp) inp.focus(); }, 50);
+}
+function ttreeCloseModal() {
+  ttreeOpenKey = null;
+  document.getElementById('ttree-modal').classList.remove('show');
+  document.getElementById('ttree-new-input').value = '';
+  ttreeRenderCalendar();
+}
+function ttreeGetTasksForOpenDay() {
+  const all = ttreeGetAll();
+  return all[ttreeOpenKey] || [];
+}
+function ttreeSaveTasksForOpenDay(tasks) {
+  const all = ttreeGetAll();
+  if (tasks.length === 0) delete all[ttreeOpenKey];
+  else all[ttreeOpenKey] = tasks;
+  ttreeSetAll(all);
+}
+function ttreeNodeAt(tasks, path) {
+  let parentArr = tasks;
+  let node = null;
+  for (let i = 0; i < path.length; i++) {
+    node = parentArr[path[i]];
+    if (i < path.length - 1) parentArr = node.children = node.children || [];
+  }
+  return { parentArr, node, idx: path[path.length - 1] };
+}
+function ttreeAddRoot() {
+  const inp = document.getElementById('ttree-new-input');
+  const val = inp.value.trim();
+  if (!val) return;
+  const catSel = document.getElementById('ttree-new-cat');
+  const cat = catSel ? catSel.value : '';
+  const tasks = ttreeGetTasksForOpenDay();
+  const newTask = { id: uid(), text: val, done: false, children: [] };
+  if (cat) newTask.category = cat;
+  tasks.push(newTask);
+  ttreeSaveTasksForOpenDay(tasks);
+  inp.value = '';
+  ttreeRenderList();
+}
+function ttreeAddChild(pathStr) {
+  const path = pathStr.split('.').map(Number);
+  const text = prompt('Nova subtarefa:');
+  if (!text || !text.trim()) return;
+  const tasks = ttreeGetTasksForOpenDay();
+  const { node } = ttreeNodeAt(tasks, path);
+  if (!node.children) node.children = [];
+  const child = { id: uid(), text: text.trim(), done: false, children: [] };
+  if (node.category) child.category = node.category;
+  node.children.push(child);
+  ttreeSaveTasksForOpenDay(tasks);
+  ttreeRenderList();
+}
+function ttreeToggle(pathStr, checked) {
+  const path = pathStr.split('.').map(Number);
+  const tasks = ttreeGetTasksForOpenDay();
+  const { node } = ttreeNodeAt(tasks, path);
+  node.done = checked;
+  // Cascade to children
+  const cascade = n => { if (n.children) n.children.forEach(c => { c.done = checked; cascade(c); }); };
+  cascade(node);
+  ttreeSaveTasksForOpenDay(tasks);
+  ttreeRenderList();
+}
+function ttreeDelete(pathStr) {
+  if (!confirm('Apagar essa tarefa e todas suas subtarefas?')) return;
+  const path = pathStr.split('.').map(Number);
+  const tasks = ttreeGetTasksForOpenDay();
+  const { parentArr, idx } = ttreeNodeAt(tasks, path);
+  parentArr.splice(idx, 1);
+  ttreeSaveTasksForOpenDay(tasks);
+  ttreeRenderList();
+}
+function ttreeEdit(pathStr) {
+  const path = pathStr.split('.').map(Number);
+  const tasks = ttreeGetTasksForOpenDay();
+  const { node } = ttreeNodeAt(tasks, path);
+  const newText = prompt('Editar tarefa:', node.text);
+  if (newText === null) return;
+  if (!newText.trim()) return;
+  node.text = newText.trim();
+  ttreeSaveTasksForOpenDay(tasks);
+  ttreeRenderList();
+}
+const TTREE_DEFAULT_CATEGORIES = [
+  { id: 'trabalho', label: 'Trabalho', icon: '💼', color: '#3b82f6' },
+  { id: 'pessoal', label: 'Pessoal', icon: '🌿', color: '#a855f7' },
+  { id: 'estudos', label: 'Estudos', icon: '📚', color: '#f59e0b' },
+  { id: 'saude', label: 'Saúde', icon: '💪', color: '#22c55e' },
+  { id: 'casa', label: 'Casa', icon: '🏡', color: '#ec4899' },
+  { id: 'financas', label: 'Finanças', icon: '💰', color: '#14b8a6' },
+  { id: 'outro', label: 'Outro', icon: '📌', color: '#6b7280' }
+];
+const TTREE_CUSTOM_CATS_KEY = 'cronograma_ttree_custom_cats';
+const TTREE_CAT_COLOR_PALETTE = [
+  { name: 'Vermelho', hex: '#ef4444' },
+  { name: 'Laranja', hex: '#f97316' },
+  { name: 'Amarelo', hex: '#eab308' },
+  { name: 'Verde', hex: '#10b981' },
+  { name: 'Azul', hex: '#0ea5e9' },
+  { name: 'Roxo', hex: '#8b5cf6' },
+  { name: 'Rosa', hex: '#f472b6' },
+  { name: 'Turquesa', hex: '#06b6d4' },
+  { name: 'Cinza', hex: '#6b7280' }
+];
+function ttreeAllCats() {
+  const custom = getStored(TTREE_CUSTOM_CATS_KEY, []);
+  return TTREE_DEFAULT_CATEGORIES.concat(custom);
+}
+function ttreeCreateCategory() {
+  const label = prompt('Nome da nova categoria:');
+  if (!label || !label.trim()) return;
+  const icon = (prompt('Emoji para o ícone (ex: 🎨 🚀 🎯 🧘 ✈️):', '📌') || '📌').trim() || '📌';
+  const paletteText = TTREE_CAT_COLOR_PALETTE.map((c, i) => `${i+1}) ${c.name}`).join('\n');
+  const colorChoice = prompt(`Escolha uma cor (1-${TTREE_CAT_COLOR_PALETTE.length}) ou digite um hex (#RRGGBB):\n\n${paletteText}`, '5');
+  if (colorChoice === null) return;
+  let color = '#6b7280';
+  const trimmed = colorChoice.trim();
+  const idx = parseInt(trimmed, 10);
+  if (!isNaN(idx) && idx >= 1 && idx <= TTREE_CAT_COLOR_PALETTE.length) color = TTREE_CAT_COLOR_PALETTE[idx - 1].hex;
+  else if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) color = trimmed;
+  const id = 'c_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  const custom = getStored(TTREE_CUSTOM_CATS_KEY, []);
+  custom.push({ id, label: label.trim(), icon, color });
+  setStored(TTREE_CUSTOM_CATS_KEY, custom);
+  ttreePopulateCatSelect();
+  const sel = document.getElementById('ttree-new-cat');
+  if (sel) sel.value = id;
+  ttreeRenderList();
+}
+function ttreeDeleteCustomCategory(catId) {
+  if (!catId.startsWith('c_')) { alert('Categorias padrão não podem ser excluídas.'); return; }
+  if (!confirm('Excluir essa categoria? As tarefas que a usam ficarão sem categoria.')) return;
+  const custom = getStored(TTREE_CUSTOM_CATS_KEY, []).filter(c => c.id !== catId);
+  setStored(TTREE_CUSTOM_CATS_KEY, custom);
+  ttreePopulateCatSelect();
+  ttreeRenderList();
+}
+function ttreeManageCategories() {
+  const custom = getStored(TTREE_CUSTOM_CATS_KEY, []);
+  if (custom.length === 0) { alert('Você ainda não criou nenhuma categoria personalizada.'); return; }
+  const list = custom.map((c, i) => `${i+1}) ${c.icon} ${c.label}`).join('\n');
+  const choice = prompt(`Suas categorias personalizadas:\n\n${list}\n\nDigite o número para EXCLUIR (ou cancele):`);
+  if (choice === null) return;
+  const idx = parseInt(choice.trim(), 10) - 1;
+  if (idx >= 0 && idx < custom.length) ttreeDeleteCustomCategory(custom[idx].id);
+}
+let ttreeActiveCatFilter = '';
+function ttreeCatById(id) { return ttreeAllCats().find(c => c.id === id) || null; }
+function ttreeSetCategory(pathStr) {
+  const path = pathStr.split('.').map(Number);
+  const tasks = ttreeGetTasksForOpenDay();
+  const { node } = ttreeNodeAt(tasks, path);
+  const current = node.category || '';
+  const options = ttreeAllCats().map((c, i) => `${i+1}) ${c.icon} ${c.label}`).join('\n');
+  const choice = prompt(`Categoria atual: ${current ? ttreeCatById(current)?.label : 'nenhuma'}\n\nEscolha (1-${ttreeAllCats().length}), ou deixe vazio p/ remover:\n\n${options}`, '');
+  if (choice === null) return;
+  if (choice.trim() === '') {
+    delete node.category;
+  } else {
+    const idx = parseInt(choice.trim(), 10) - 1;
+    if (idx >= 0 && idx < ttreeAllCats().length) node.category = ttreeAllCats()[idx].id;
+  }
+  ttreeSaveTasksForOpenDay(tasks);
+  ttreeRenderList();
+}
+function ttreePopulateCatSelect() {
+  const sel = document.getElementById('ttree-new-cat');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">Sem categoria</option>' + ttreeAllCats().map(c => `<option value="${c.id}">${c.icon} ${c.label}</option>`).join('');
+}
+function ttreeRenderCatFilter() {
+  const cont = document.getElementById('ttree-cat-filter');
+  if (!cont) return;
+  const tasks = ttreeGetTasksForOpenDay();
+  const usedSet = new Set();
+  const collectCats = arr => arr.forEach(t => { if (t.category) usedSet.add(t.category); if (t.children && t.children.length) collectCats(t.children); });
+  collectCats(tasks);
+  const used = ttreeAllCats().filter(c => usedSet.has(c.id));
+  if (used.length === 0) { cont.innerHTML = ''; return; }
+  const chips = [`<span class="ttree-cat-chip ${ttreeActiveCatFilter===''?'active':''}" style="${ttreeActiveCatFilter===''?'background:var(--accent);':''}" onclick="ttreeFilterByCat('')">Todas</span>`]
+    .concat(used.map(c => `<span class="ttree-cat-chip ${ttreeActiveCatFilter===c.id?'active':''}" style="${ttreeActiveCatFilter===c.id?`background:${c.color};`:''}" onclick="ttreeFilterByCat('${c.id}')">${c.icon} ${c.label}</span>`));
+  cont.innerHTML = chips.join('');
+}
+function ttreeFilterByCat(catId) {
+  ttreeActiveCatFilter = catId;
+  ttreeRenderList();
+  ttreeRenderCatFilter();
+}
+function ttreeTaskMatchesFilter(task) {
+  if (!ttreeActiveCatFilter) return true;
+  if (task.category === ttreeActiveCatFilter) return true;
+  if (task.children && task.children.length) return task.children.some(c => ttreeTaskMatchesFilter(c));
+  return false;
+}
+function ttreeRenderNode(task, path) {
+  const pathStr = path.join('.');
+  const hasChildren = task.children && task.children.length > 0;
+  const stats = hasChildren ? ttreeStats(task.children) : null;
+  const progressStr = stats ? ` <span class="ttree-progress">${stats.done}/${stats.total}</span>` : '';
+  const cat = task.category ? ttreeCatById(task.category) : null;
+  const catBadge = cat ? `<span class="ttree-cat-badge" style="background:${cat.color}22;color:${cat.color};border:1px solid ${cat.color}55;" onclick="event.stopPropagation();ttreeSetCategory('${pathStr}')" title="Trocar categoria">${cat.icon} ${cat.label}</span>` : `<span class="ttree-cat-badge" style="background:var(--surface-2);color:var(--text-muted);border:1px dashed var(--border-strong);opacity:0.5;" onclick="event.stopPropagation();ttreeSetCategory('${pathStr}')" title="Adicionar categoria">+ cat</span>`;
+  const attCount = (task.links?.length || 0) + (task.files?.length || 0) + (task.integrations?.length || 0);
+  const noteIcon = (task.notes && task.notes.trim()) ? '📝' : '';
+  const attBadge = attCount > 0 ? `<span class="ttree-att-badge" title="${attCount} anexo(s)">${noteIcon}📎${attCount}</span>` : (noteIcon ? `<span class="ttree-att-badge" title="Tem notas">${noteIcon}</span>` : '');
+  let html = `<div class="ttree-item ${task.done?'done':''}"><div class="ttree-row"><button type="button" class="ttree-check ${task.done?'checked':''}" onclick="event.stopPropagation();ttreeToggle('${pathStr}', ${!task.done})" title="${task.done?'Desmarcar':'Marcar como feito'}"></button><span class="ttree-text" onclick="tdOpen('${pathStr}')" title="Abrir detalhes">${catBadge}${escapeHtml(task.text)}${attBadge}${progressStr}</span><div class="ttree-actions"><button class="ttree-btn add" onclick="event.stopPropagation();ttreeAddChild('${pathStr}')" title="Adicionar subtarefa">+</button><button class="ttree-btn del" onclick="event.stopPropagation();ttreeDelete('${pathStr}')" title="Excluir">×</button></div></div>`;
+  if (hasChildren) {
+    html += `<div class="ttree-children">${task.children.map((c, i) => ttreeRenderNode(c, path.concat(i))).join('')}</div>`;
+  }
+  html += `</div>`;
+  return html;
+}
+function ttreeRenderList() {
+  const out = document.getElementById('ttree-list');
+  const tasks = ttreeGetTasksForOpenDay();
+  ttreeRenderCatFilter();
+  if (!tasks || tasks.length === 0) {
+    out.innerHTML = '<div class="empty-state" style="padding:24px;text-align:center;color:var(--text-muted);">Nenhuma tarefa ainda. Adicione a primeira acima.</div>';
+    return;
+  }
+  const filtered = ttreeActiveCatFilter ? tasks.filter(t => ttreeTaskMatchesFilter(t)) : tasks;
+  if (filtered.length === 0) {
+    out.innerHTML = '<div class="empty-state" style="padding:24px;text-align:center;color:var(--text-muted);">Nenhuma tarefa nessa categoria.</div>';
+    return;
+  }
+  out.innerHTML = tasks.map((t, i) => ttreeTaskMatchesFilter(t) ? ttreeRenderNode(t, [i]) : '').join('');
+}
+
+// ============ Task Detail Panel ============
+let tdOpenPath = null;
+const TD_INT_TYPES = {
+  email: { icon: '📧', label: 'Email' },
+  calendar: { icon: '📅', label: 'Calendar' },
+  drive: { icon: '📁', label: 'Drive' },
+  doc: { icon: '📄', label: 'Documento' },
+  slack: { icon: '💬', label: 'Slack/Chat' },
+  meet: { icon: '📹', label: 'Reunião' },
+  notion: { icon: '📓', label: 'Notion' },
+  asana: { icon: '✅', label: 'Asana' },
+  whatsapp: { icon: '💚', label: 'WhatsApp' },
+  other: { icon: '🔌', label: 'Outro' }
+};
+function tdOpen(pathStr) {
+  tdOpenPath = pathStr;
+  tdRefresh();
+  document.getElementById('ttree-detail-modal').classList.add('show');
+}
+function tdClose() {
+  tdOpenPath = null;
+  document.getElementById('ttree-detail-modal').classList.remove('show');
+  ttreeRenderList();
+  ttreeRenderCalendar();
+}
+function tdGetRef() {
+  if (!tdOpenPath) return null;
+  const tasks = ttreeGetTasksForOpenDay();
+  const path = tdOpenPath.split('.').map(Number);
+  const { node } = ttreeNodeAt(tasks, path);
+  return { tasks, node };
+}
+function tdSave(ref) { ttreeSaveTasksForOpenDay(ref.tasks); }
+function tdRefresh() {
+  const ref = tdGetRef();
+  if (!ref) return;
+  const { node } = ref;
+  document.getElementById('td-title').textContent = node.text;
+  document.getElementById('td-notes').value = node.notes || '';
+  // category info
+  const cat = node.category ? ttreeCatById(node.category) : null;
+  const catHtml = cat
+    ? `<span class="ttree-cat-badge" style="background:${cat.color}22;color:${cat.color};border:1px solid ${cat.color}55;cursor:pointer;" onclick="ttreeSetCategory('${tdOpenPath}');setTimeout(tdRefresh,30);">${cat.icon} ${cat.label}</span>`
+    : `<span class="ttree-cat-badge" style="background:var(--surface-2);color:var(--text-muted);border:1px dashed var(--border-strong);cursor:pointer;" onclick="ttreeSetCategory('${tdOpenPath}');setTimeout(tdRefresh,30);">+ categoria</span>`;
+  const doneStatus = node.done ? '<span style="color:#22c55e;">✓ Concluída</span>' : '<span style="color:var(--text-muted);">Pendente</span>';
+  document.getElementById('td-meta').innerHTML = `${catHtml} · ${doneStatus} · ${ttreeOpenKey || ''}`;
+  document.getElementById('td-done-btn').textContent = node.done ? '↺' : '✓';
+  document.getElementById('td-done-btn').title = node.done ? 'Marcar como pendente' : 'Marcar como concluída';
+  tdRenderSubs();
+  tdRenderLinks();
+  tdRenderFiles();
+  tdRenderIntegrations();
+}
+function tdRenderSubs() {
+  const ref = tdGetRef();
+  if (!ref) return;
+  const subs = ref.node.children || [];
+  const count = ttreeStats(subs);
+  document.getElementById('td-subcount').textContent = subs.length === 0 ? '' : `(${count.done}/${count.total})`;
+  const container = document.getElementById('td-sub-list');
+  if (subs.length === 0) {
+    container.innerHTML = '<div style="font-size:12px;color:var(--text-muted);padding:6px 2px;">Nenhuma subtarefa.</div>';
+    return;
+  }
+  container.innerHTML = subs.map((s, i) => {
+    const childPath = tdOpenPath + '.' + i;
+    return `<div class="td-sub-item ${s.done?'done':''}"><button type="button" class="ttree-check ${s.done?'checked':''}" onclick="event.stopPropagation();tdToggleSub(${i});"></button><span style="flex:1;cursor:pointer;" onclick="tdOpen('${childPath}')" title="Abrir detalhes">${escapeHtml(s.text)}</span><button class="ttree-btn del" onclick="tdDeleteSub(${i})" title="Excluir">×</button></div>`;
+  }).join('');
+}
+function tdAddSub() {
+  const ref = tdGetRef();
+  if (!ref) return;
+  const inp = document.getElementById('td-new-sub');
+  const val = inp.value.trim();
+  if (!val) return;
+  if (!ref.node.children) ref.node.children = [];
+  const child = { id: uid(), text: val, done: false, children: [] };
+  if (ref.node.category) child.category = ref.node.category;
+  ref.node.children.push(child);
+  tdSave(ref);
+  inp.value = '';
+  tdRefresh();
+}
+function tdToggleSub(idx) {
+  const ref = tdGetRef();
+  if (!ref || !ref.node.children) return;
+  const sub = ref.node.children[idx];
+  sub.done = !sub.done;
+  const cascade = n => { if (n.children) n.children.forEach(c => { c.done = sub.done; cascade(c); }); };
+  cascade(sub);
+  tdSave(ref);
+  tdRefresh();
+}
+function tdDeleteSub(idx) {
+  if (!confirm('Excluir essa subtarefa e tudo abaixo dela?')) return;
+  const ref = tdGetRef();
+  if (!ref || !ref.node.children) return;
+  ref.node.children.splice(idx, 1);
+  tdSave(ref);
+  tdRefresh();
+}
+function tdToggleDone() {
+  const ref = tdGetRef();
+  if (!ref) return;
+  ref.node.done = !ref.node.done;
+  const cascade = n => { if (n.children) n.children.forEach(c => { c.done = ref.node.done; cascade(c); }); };
+  cascade(ref.node);
+  tdSave(ref);
+  tdRefresh();
+}
+function tdSaveNotes() {
+  const ref = tdGetRef();
+  if (!ref) return;
+  ref.node.notes = document.getElementById('td-notes').value;
+  tdSave(ref);
+}
+function tdSaveTitle() {
+  const ref = tdGetRef();
+  if (!ref) return;
+  const newTitle = document.getElementById('td-title').textContent.trim();
+  if (!newTitle) { document.getElementById('td-title').textContent = ref.node.text; return; }
+  ref.node.text = newTitle;
+  tdSave(ref);
+}
+function tdDelete() {
+  if (!confirm('Excluir essa tarefa e tudo dentro dela?')) return;
+  const tasks = ttreeGetTasksForOpenDay();
+  const path = tdOpenPath.split('.').map(Number);
+  const { parentArr, idx } = ttreeNodeAt(tasks, path);
+  parentArr.splice(idx, 1);
+  ttreeSaveTasksForOpenDay(tasks);
+  tdClose();
+}
+function tdAddLink() {
+  const ref = tdGetRef();
+  if (!ref) return;
+  const labelEl = document.getElementById('td-new-link-label');
+  const urlEl = document.getElementById('td-new-link-url');
+  const url = urlEl.value.trim();
+  if (!url) { alert('Cole uma URL.'); return; }
+  const label = labelEl.value.trim() || url;
+  if (!ref.node.links) ref.node.links = [];
+  ref.node.links.push({ id: uid(), label, url });
+  tdSave(ref);
+  labelEl.value = ''; urlEl.value = '';
+  tdRenderLinks();
+}
+function tdDeleteLink(id) {
+  const ref = tdGetRef();
+  if (!ref || !ref.node.links) return;
+  ref.node.links = ref.node.links.filter(l => l.id !== id);
+  tdSave(ref);
+  tdRenderLinks();
+}
+function tdRenderLinks() {
+  const ref = tdGetRef();
+  if (!ref) return;
+  const links = ref.node.links || [];
+  const cont = document.getElementById('td-link-list');
+  if (links.length === 0) { cont.innerHTML = '<div style="font-size:12px;color:var(--text-muted);padding:6px 2px;">Nenhum link.</div>'; return; }
+  cont.innerHTML = links.map(l => `<div class="td-attach-item"><a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" style="flex:1;color:var(--accent);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🔗 ${escapeHtml(l.label)}</a><button class="ttree-btn del" onclick="tdDeleteLink('${l.id}')" title="Remover">×</button></div>`).join('');
+}
+function tdAddFiles(filelist) {
+  const ref = tdGetRef();
+  if (!ref) return;
+  const files = Array.from(filelist || []);
+  if (files.length === 0) return;
+  if (!ref.node.files) ref.node.files = [];
+  let processed = 0;
+  files.forEach(f => {
+    if (f.size > 2 * 1024 * 1024) {
+      alert(`"${f.name}" tem ${(f.size/1024/1024).toFixed(1)}MB — máximo é 2MB por arquivo (limite do armazenamento local).`);
+      processed++;
+      if (processed === files.length) { tdSave(ref); tdRenderFiles(); document.getElementById('td-file-input').value = ''; }
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = e => {
+      ref.node.files.push({ id: uid(), name: f.name, type: f.type || 'application/octet-stream', size: f.size, dataUrl: e.target.result });
+      processed++;
+      if (processed === files.length) { tdSave(ref); tdRenderFiles(); document.getElementById('td-file-input').value = ''; }
+    };
+    reader.onerror = () => {
+      alert('Erro lendo o arquivo: ' + f.name);
+      processed++;
+      if (processed === files.length) { tdSave(ref); tdRenderFiles(); document.getElementById('td-file-input').value = ''; }
+    };
+    reader.readAsDataURL(f);
+  });
+}
+function tdDeleteFile(id) {
+  const ref = tdGetRef();
+  if (!ref || !ref.node.files) return;
+  if (!confirm('Remover esse arquivo?')) return;
+  ref.node.files = ref.node.files.filter(f => f.id !== id);
+  tdSave(ref);
+  tdRenderFiles();
+}
+function tdDownloadFile(id) {
+  const ref = tdGetRef();
+  if (!ref || !ref.node.files) return;
+  const f = ref.node.files.find(x => x.id === id);
+  if (!f) return;
+  const a = document.createElement('a');
+  a.href = f.dataUrl;
+  a.download = f.name;
+  document.body.appendChild(a);
+  document.body.removeChild(a);
+}
+function tdRenderFiles() {
+  const ref = tdGetRef();
+  if (!ref) return;
+  const files = ref.node.files || [];
+  const cont = document.getElementById('td-file-list');
+  if (files.length === 0) { cont.innerHTML = '<div style="font-size:12px;color:var(--text-muted);padding:6px 2px;">Nenhum arquivo.</div>'; return; }
+  cont.innerHTML = files.map(f => {
+    const sizeKb = (f.size / 1024).toFixed(0);
+    const isImg = (f.type || '').startsWith('image/');
+    const preview = isImg ? `<img src="${f.dataUrl}" style="width:32px;height:32px;object-fit:cover;border-radius:4px;" />` : `<span style="font-size:20px;">${f.type.includes('pdf')?'📕':f.type.startsWith('audio')?'🎵':f.type.startsWith('video')?'🎬':'📄'}</span>`;
+    return `<div class="td-attach-item"><span style="margin-right:8px;">${preview}</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(f.name)} <span style="color:var(--text-muted);font-size:11px;">${sizeKb}KB</span></span><button class="ttree-btn" onclick="tdDownloadFile('${f.id}')" title="Baixar">⬇</button><button class="ttree-btn del" onclick="tdDeleteFile('${f.id}')" title="Remover">×</button></div>`;
+  }).join('');
+}
+function tdAddIntegration() {
+  const ref = tdGetRef();
+  if (!ref) return;
+  const typeEl = document.getElementById('td-int-type');
+  const labelEl = document.getElementById('td-int-label');
+  const urlEl = document.getElementById('td-int-url');
+  const url = urlEl.value.trim();
+  const label = labelEl.value.trim();
+  if (!url && !label) { alert('Preencha descrição ou URL.'); return; }
+  if (!ref.node.integrations) ref.node.integrations = [];
+  ref.node.integrations.push({ id: uid(), type: typeEl.value, label: label || url, url });
+  tdSave(ref);
+  labelEl.value = ''; urlEl.value = '';
+  tdRenderIntegrations();
+}
+function tdDeleteIntegration(id) {
+  const ref = tdGetRef();
+  if (!ref || !ref.node.integrations) return;
+  ref.node.integrations = ref.node.integrations.filter(i => i.id !== id);
+  tdSave(ref);
+  tdRenderIntegrations();
+}
+function tdRenderIntegrations() {
+  const ref = tdGetRef();
+  if (!ref) return;
+  const items = ref.node.integrations || [];
+  const cont = document.getElementById('td-int-list');
+  if (items.length === 0) { cont.innerHTML = '<div style="font-size:12px;color:var(--text-muted);padding:6px 2px;">Nenhuma integração ainda.</div>'; return; }
+  cont.innerHTML = items.map(i => {
+    const t = TD_INT_TYPES[i.type] || TD_INT_TYPES.other;
+    const labelHtml = i.url ? `<a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer" style="flex:1;color:var(--accent);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${t.icon} ${escapeHtml(i.label)}</a>` : `<span style="flex:1;">${t.icon} ${escapeHtml(i.label)}</span>`;
+    return `<div class="td-attach-item"><span style="font-size:10px;background:var(--surface-2);padding:2px 6px;border-radius:8px;margin-right:8px;color:var(--text-muted);">${t.label}</span>${labelHtml}<button class="ttree-btn del" onclick="tdDeleteIntegration('${i.id}')" title="Remover">×</button></div>`;
+  }).join('');
+}
+document.addEventListener('click', e => {
+  if (e.target && e.target.id === 'ttree-detail-modal') tdClose();
+});
+setTimeout(() => {
+  const t = document.getElementById('td-title');
+  if (t) { t.addEventListener('blur', tdSaveTitle); t.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); t.blur(); } }); }
+  const sub = document.getElementById('td-new-sub');
+  if (sub) sub.addEventListener('keypress', e => { if (e.key === 'Enter') tdAddSub(); });
+}, 100);
+document.getElementById('muay-date').value = todayIso();
+document.getElementById('aca-date').value = todayIso();
+document.getElementById('diary-date').value = todayIso();
+document.getElementById('gasto-date').value = todayIso();
+seedCardsIfEmpty();
+onTypeChange();
+onCategoryChange();
+renderCards();
+renderCardSelect();
+onPaymentChange();
+setupEmotionPicker();
+renderQuickButtons();
+seedIfEmpty();
+renderRoutine();
+renderCalendar();
+renderGoals();
+renderMuay();
+renderAca();
+renderVideos();
+renderBooks();
+renderDiary();
+rotatePrompt();
+renderExpenses();
+injectTrainingQuickButtons();
+renderNowBanner();
+ttreeRenderCalendar();
+setInterval(renderNowBanner, 60000);
+</script>
+</body>
+</html>
